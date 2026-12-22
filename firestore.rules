@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Scoped exclusively to the Oral Exam Tracker session collections.
+    // After the exam finishes, change `allow write: if true;` to `allow write: if false;`
+    // to freeze the database in read-only archive mode.
+    match /sessions/{sessionId} {
+      allow read, write: if true;
+
+      match /students/{studentId} {
+        allow read, write: if true;
+      }
+
+      match /logs/{logId} {
+        allow read, write: if true;
+      }
+    }
+
+    // Block access to any other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

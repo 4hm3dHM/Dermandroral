@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Oral Exam Tracker — Dermatology &amp; Andrology</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-ar: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-ar {
+      font-family: var(--font-ar);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(14px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.16s ease-out forwards;
+    }
+    .header-collapse {
+      transition: transform 0.22s ease-out;
+      will-change: transform;
+    }
+    .header-hidden {
+      transform: translateY(-100%);
+    }
+    @keyframes swipeFromRight {
+      from { transform: translateX(24px); opacity: 0.35; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes swipeFromLeft {
+      from { transform: translateX(-24px); opacity: 0.35; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .animate-swipe-right {
+      animation: swipeFromRight 0.18s ease-out forwards;
+    }
+    .animate-swipe-left {
+      animation: swipeFromLeft 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28 bg-slate-100 text-slate-900 dark:bg-black dark:text-slate-100 transition-colors">
+
+  <!-- ACCESS DENIED SCREEN (shown only when ACCESS_TOKEN is set and ?k= doesn't match) -->
+  <div id="accessDeniedScreen" class="hidden min-h-screen flex items-center justify-center p-6 bg-black text-white">
+    <div class="max-w-sm w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center shadow-xl">
+      <div class="w-12 h-12 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-4 text-xl font-bold">!</div>
+      <h1 class="text-lg font-bold mb-2">Organizers Only</h1>
+      <p class="text-sm text-zinc-400 leading-relaxed">
+        This oral exam tracker requires the private session link shared in the organizers' group.
+      </p>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell" class="max-w-2xl mx-auto">
+
+    <!-- COLLAPSIBLE UPPER BAR (Committees, Log, Settings, Station, Theme) -->
+    <header id="stickyHeader" class="sticky top-0 z-30 header-collapse bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-slate-200 dark:border-zinc-800 shadow-sm">
+      <!-- Row 1: Title + Sync + Station + Theme -->
+      <div class="px-3 pt-2 pb-1.5 flex items-center justify-between gap-2">
+        <div class="min-w-0 flex items-center gap-1.5">
+          <h1 id="sessionTitleEl" class="text-xs sm:text-sm font-bold truncate text-slate-900 dark:text-zinc-100">Derm &amp; Andro Oral Exam</h1>
+          <span id="syncPill" class="shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+            <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+            <span id="syncText">Local Preview</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="progressSummary" class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 hidden sm:inline">0/45</span>
+          <button id="identityBtn" type="button" class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-800 text-[11px] font-semibold text-slate-800 dark:text-zinc-200 transition">
+            <span id="stationDot" class="w-2 h-2 rounded-full bg-teal-400"></span>
+            <span id="identityLabel" class="max-w-[90px] truncate">Set Station</span>
+          </button>
+          <button id="themeToggleBtn" type="button" title="Toggle Dark/Light Mode" aria-label="Toggle Dark/Light Mode" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-amber-300 transition">
+            <svg id="themeIconSun" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+            <svg id="themeIconMoon" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Less-frequent tools (List/Committees toggle, Audit Log, Admin Settings) -->
+      <div class="px-3 pb-2 flex items-center justify-between gap-2">
+        <div class="inline-flex rounded-lg bg-slate-100 dark:bg-zinc-900 p-0.5 border border-slate-200 dark:border-zinc-800">
+          <button id="navListBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-teal-600 text-white transition">List</button>
+          <button id="navCommitteesBtn" type="button" class="font-ar px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 transition">Committees · لجان</button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="openPublicLogBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-800 text-[11px] font-semibold text-slate-700 dark:text-zinc-300 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Log</span>
+            <span id="headerLogCount" class="px-1 rounded bg-slate-200 dark:bg-zinc-800 text-[10px] font-bold">0</span>
+          </button>
+          <button id="openAdminBtn" type="button" title="Admin Settings" aria-label="Admin Settings" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-800 text-[11px] font-semibold text-slate-700 dark:text-zinc-300 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Admin</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Contextual Committee Toolbar (shown ONLY when in Committees view) -->
+      <div id="committeeToolbar" class="hidden px-3 pb-2 pt-1.5 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between gap-2">
+        <div id="adminCommitteeDeptSwitch" class="hidden inline-flex rounded-lg bg-slate-100 dark:bg-zinc-900 p-0.5 border border-slate-200 dark:border-zinc-800">
+          <button id="cmDeptDermBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-teal-600 text-white transition">Derm لجان</button>
+          <button id="cmDeptAndroBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-zinc-400 transition">Andro لجان</button>
+        </div>
+        <span id="committeeDeptLabel" class="text-[11px] font-bold text-slate-600 dark:text-zinc-400"></span>
+        <button id="openNewCommitteeBtn" type="button" class="ml-auto px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold transition">+ Assign لجنة</button>
+      </div>
+    </header>
+
+    <!-- STUDENT LIST / COMMITTEES -->
+    <main class="px-3 pt-2.5">
+      <div id="emptyState" class="hidden bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-2xl p-8 text-center my-6">
+        <p class="text-sm font-semibold text-slate-700 dark:text-zinc-200">No matching students</p>
+        <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1">Try clearing your search or switching the filter below to "All".</p>
+      </div>
+      <div id="studentList" class="space-y-2.5">
+        <!-- Rendered dynamically -->
+      </div>
+    </main>
+  </div>
+
+  <!-- FLOATING FILTER DROPDOWN POPOVER (opens upward above bottom dock) -->
+  <div id="filterMenuBackdrop" class="hidden fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px]"></div>
+  <div id="filterMenuPopover" class="hidden fixed bottom-20 inset-x-3 mx-auto z-40 max-w-sm bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-2xl p-2 animate-slide-up">
+    <div class="px-2.5 py-1.5 flex items-center justify-between border-b border-slate-100 dark:border-zinc-900 mb-1">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Filter Students</span>
+      <span id="filterMenuProgress" class="text-[11px] font-semibold text-teal-600 dark:text-teal-400">0/45 done</span>
+    </div>
+    <div id="filterMenuList" class="space-y-0.5">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- FLOATING EXPANDABLE BOTTOM SEARCH BAR -->
+  <div id="floatingSearchBar" class="hidden fixed bottom-3 inset-x-3 mx-auto z-40 max-w-lg bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-2xl shadow-2xl p-2 flex items-center gap-2 animate-slide-up">
+    <svg class="w-4 h-4 text-teal-500 ml-1.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z" />
+    </svg>
+    <input
+      id="searchInput"
+      type="text"
+      inputmode="search"
+      enterkeyhint="search"
+      autocomplete="off"
+      placeholder="Any part of Arabic name or ID..."
+      class="flex-1 min-w-0 bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none py-1"
+    />
+    <button id="clearSearchBtn" type="button" class="hidden px-2 py-1 rounded-lg bg-slate-200 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-bold">Clear</button>
+    <button id="closeSearchBarBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200" aria-label="Close search">✕</button>
+  </div>
+
+  <!-- FLOATING BOTTOM ACTION DOCK (Thumb-Zone: Filter Dropdown + Search Button) -->
+  <div id="bottomActionDock" class="fixed bottom-4 inset-x-0 z-30 px-3 pointer-events-none">
+    <div class="max-w-md mx-auto flex items-center justify-center gap-2.5 pointer-events-auto">
+      <!-- Floating Filter Dropdown Trigger -->
+      <button id="filterDropdownBtn" type="button" class="flex-1 max-w-[260px] h-12 px-4 rounded-full bg-zinc-900/95 dark:bg-zinc-900/95 hover:bg-zinc-800 text-white border border-zinc-700/90 shadow-xl backdrop-blur-md flex items-center justify-between gap-2 transition active:scale-[0.98]">
+        <div class="flex items-center gap-2 min-w-0">
+          <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z" />
+          </svg>
+          <span id="activeFilterDot" class="w-2.5 h-2.5 rounded-full bg-teal-400 shrink-0"></span>
+          <span id="activeFilterLabel" class="text-xs sm:text-sm font-bold truncate">All</span>
+          <span id="activeFilterCount" class="px-1.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold shrink-0">45</span>
+        </div>
+        <svg id="filterChevron" class="w-4 h-4 text-zinc-400 shrink-0 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+        </svg>
+      </button>
+
+      <!-- Active Search Chip (shown when search text is active and bar is minimized) -->
+      <button id="activeSearchChip" type="button" class="hidden h-12 px-3 rounded-full bg-teal-600 hover:bg-teal-500 text-white shadow-xl flex items-center gap-1.5 text-xs font-bold max-w-[140px] transition">
+        <span id="activeSearchChipText" dir="auto" class="truncate"></span>
+        <span class="opacity-80">✕</span>
+      </button>
+
+      <!-- Floating Search Button -->
+      <button id="floatingSearchBtn" type="button" title="Search students" aria-label="Search students" class="w-12 h-12 shrink-0 rounded-full bg-teal-600 hover:bg-teal-500 active:scale-95 text-white shadow-xl border border-teal-400/30 flex items-center justify-center transition relative">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z" />
+        </svg>
+        <span id="searchActiveDot" class="hidden absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-amber-300 ring-2 ring-teal-600"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- SWIPE VIEW INDICATOR PILL (brief feedback when swiping between panes) -->
+  <div id="swipeViewPill" class="hidden fixed top-4 inset-x-0 z-50 flex justify-center pointer-events-none">
+    <span id="swipeViewPillText" class="font-ar px-3.5 py-1.5 rounded-full bg-zinc-900/95 dark:bg-zinc-800/95 text-white border border-teal-500/40 shadow-xl text-xs font-bold tracking-wide backdrop-blur-md"></span>
+  </div>
+
+  <!-- UNDO TOAST (sits cleanly above floating dock) -->
+  <div id="undoToast" class="hidden fixed bottom-20 inset-x-3 mx-auto z-40 max-w-md bg-zinc-900 dark:bg-zinc-800 text-white px-4 py-3 rounded-xl shadow-2xl border border-zinc-700 flex items-center justify-between gap-3 animate-slide-up">
+    <div id="undoMessage" class="text-xs sm:text-sm font-medium leading-snug truncate"></div>
+    <button id="undoActionBtn" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold uppercase tracking-wide transition">Undo</button>
+  </div>
+
+  <!-- IDENTITY MODAL -->
+  <div id="identityModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl p-5 animate-slide-up">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Organizer Check-In</h2>
+          <p class="text-xs text-slate-500 dark:text-zinc-400">Saved on this phone for audit logging &amp; station lock.</p>
+        </div>
+        <button id="closeIdentityBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-900">✕</button>
+      </div>
+
+      <form id="identityForm" class="space-y-4">
+        <div>
+          <label for="organizerNameInput" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Your Name</label>
+          <input id="organizerNameInput" type="text" required maxlength="40" placeholder="e.g. Dr. Ahmed" class="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:border-teal-500" />
+        </div>
+
+        <div>
+          <span class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">Your Station</span>
+          <div class="grid grid-cols-3 gap-2" id="stationRadioGroup">
+            <label class="cursor-pointer">
+              <input type="radio" name="station" value="derm" class="peer sr-only" checked />
+              <div class="p-2.5 text-center rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 peer-checked:border-teal-500 peer-checked:bg-teal-50 dark:peer-checked:bg-teal-950/60 peer-checked:text-teal-900 dark:peer-checked:text-teal-200 text-xs font-semibold transition">
+                Dermatology
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="station" value="andro" class="peer sr-only" />
+              <div class="p-2.5 text-center rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 dark:peer-checked:bg-indigo-950/60 peer-checked:text-indigo-900 dark:peer-checked:text-indigo-200 text-xs font-semibold transition">
+                Andrology
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="station" value="both" class="peer sr-only" />
+              <div class="p-2.5 text-center rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 peer-checked:border-amber-500 peer-checked:bg-amber-50 dark:peer-checked:bg-amber-950/50 peer-checked:text-amber-900 dark:peer-checked:text-amber-200 text-xs font-semibold transition">
+                Admin (PIN)
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="identityPinWrap" class="hidden">
+          <label for="identityPinInput" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Admin PIN</label>
+          <input id="identityPinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter Admin PIN" class="w-full px-3.5 py-2.5 text-sm tracking-[0.25em] font-bold bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:border-amber-500" />
+          <p id="identityPinError" class="hidden text-xs text-rose-500 font-medium mt-1">Incorrect Admin PIN. Try again.</p>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-bold transition">
+          Start Tracking
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 max-w-sm w-full rounded-2xl shadow-2xl p-5 animate-slide-up">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900 dark:text-white">Confirm Action</h3>
+      <p id="confirmBody" class="text-sm text-slate-600 dark:text-zinc-300 mt-1.5 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-900 hover:bg-slate-200 dark:hover:bg-zinc-800 transition">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-500 transition">Proceed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN PIN MODAL -->
+  <div id="adminPinModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 max-w-xs w-full rounded-2xl shadow-2xl p-5 animate-slide-up">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Admin PIN Required</h3>
+        <button id="closePinModalBtn" type="button" class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-zinc-400 mb-3">Enter the fixed Admin PIN to manage cohorts, audit logs, and exports.</p>
+      <form id="adminPinForm" class="space-y-3">
+        <input id="adminPinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter PIN" class="w-full px-3.5 py-2.5 text-center tracking-[0.3em] text-base font-bold bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:border-amber-500" />
+        <p id="adminPinError" class="hidden text-xs text-rose-500 font-medium text-center">Incorrect PIN. Try again.</p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-bold transition">Unlock Admin</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADMIN DRAWER MODAL -->
+  <div id="adminDrawer" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 w-full sm:max-w-2xl max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
+      <div class="px-5 py-3.5 bg-zinc-900 text-white flex items-center justify-between shrink-0 border-b border-zinc-800">
+        <div>
+          <h2 class="text-base font-bold">Admin Console</h2>
+          <p class="text-[11px] text-zinc-400">Cohort CSV, Live Audit Log &amp; Exports</p>
+        </div>
+        <button id="closeAdminBtn" type="button" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold">✕</button>
+      </div>
+
+      <div class="flex border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/80 px-3 pt-2 gap-1 shrink-0 overflow-x-auto no-scrollbar">
+        <button data-admin-tab="exports" type="button" class="admin-tab px-3 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-teal-500 text-slate-900 dark:text-white bg-white dark:bg-zinc-950 whitespace-nowrap">Exports &amp; Reset</button>
+        <button data-admin-tab="logs" type="button" class="admin-tab px-3 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-500 dark:text-zinc-400 whitespace-nowrap">Audit Log (<span id="logCountBadge">0</span>)</button>
+        <button data-admin-tab="csv" type="button" class="admin-tab px-3 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-500 dark:text-zinc-400 whitespace-nowrap">Upload CSV Cohort</button>
+        <button data-admin-tab="setup" type="button" class="admin-tab px-3 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-500 dark:text-zinc-400 whitespace-nowrap">Firebase Setup</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+
+        <!-- TAB 1: EXPORTS & RESET -->
+        <section id="adminTab-exports" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button id="exportResultsBtn" type="button" class="flex items-center justify-center gap-2 p-3.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-bold transition">
+              <span>Export Results CSV</span>
+            </button>
+            <button id="exportLogsBtn" type="button" class="flex items-center justify-center gap-2 p-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold transition">
+              <span>Export Audit Log CSV</span>
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-zinc-400">UTF-8 with BOM for clean Arabic Excel import. Results include integer <strong>Derm Committee</strong> and <strong>Andro Committee</strong> columns.</p>
+
+          <div class="border-t border-slate-200 dark:border-zinc-800 pt-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 mb-1">Danger Zone — Reset All Statuses</h3>
+            <p class="text-xs text-slate-600 dark:text-zinc-400 mb-3">Resets every student in the active cohort back to <strong>Pending</strong> and clears committee assignments.</p>
+            <div class="flex gap-2">
+              <input id="resetConfirmInput" type="text" placeholder="Type RESET to enable" class="flex-1 px-3 py-2 text-xs bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:border-rose-500" />
+              <button id="resetAllBtn" type="button" disabled class="px-4 py-2 rounded-xl bg-rose-600 disabled:bg-slate-200 dark:disabled:bg-zinc-800 disabled:text-slate-400 dark:disabled:text-zinc-600 text-white text-xs font-bold transition">Reset All</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: AUDIT LOG -->
+        <section id="adminTab-logs" class="hidden space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="logSearchInput" type="search" placeholder="Filter by student name, ID, or organizer..." class="flex-1 px-3 py-2 text-xs bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white rounded-xl focus:outline-none" />
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs font-semibold text-amber-900 dark:text-amber-300 cursor-pointer shrink-0">
+              <input id="logCorrectionsOnly" type="checkbox" class="rounded accent-amber-500" />
+              <span>Corrections Only</span>
+            </label>
+          </div>
+          <div id="logListContainer" class="border border-slate-200 dark:border-zinc-800 rounded-xl divide-y divide-slate-100 dark:divide-zinc-800/80 max-h-[50vh] overflow-y-auto bg-white dark:bg-zinc-900/50"></div>
+        </section>
+
+        <!-- TAB 3: UPLOAD CSV COHORT -->
+        <section id="adminTab-csv" class="hidden space-y-4">
+          <div class="bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5 text-xs text-slate-700 dark:text-zinc-300 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="font-bold text-slate-900 dark:text-white">Standardized CSV Format</span>
+              <button id="downloadTemplateBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 text-xs font-semibold text-slate-800 dark:text-zinc-200 transition">Download Template CSV</button>
+            </div>
+            <p class="text-slate-600 dark:text-zinc-400">Header row: <code class="bg-white dark:bg-zinc-800 px-1.5 py-0.5 rounded border border-slate-200 dark:border-zinc-700 font-mono">id,name,note</code> (<code class="font-mono">note</code> optional).</p>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="newSessionTitleInput" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Exam Session Title</label>
+              <input id="newSessionTitleInput" type="text" placeholder="e.g. Derm &amp; Andro Oral Exam — May 2027" class="w-full px-3 py-2 text-xs bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:border-teal-500" />
+            </div>
+
+            <div>
+              <label for="csvFileInput" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">Select Standardized CSV File</label>
+              <input id="csvFileInput" type="file" accept=".csv,text/csv" class="block w-full text-xs text-slate-600 dark:text-zinc-400 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-600 file:text-white hover:file:bg-teal-500 cursor-pointer" />
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-zinc-300 cursor-pointer">
+              <input id="clearLogsOnReplace" type="checkbox" class="rounded accent-teal-600" />
+              <span>Also clear previous audit log entries when replacing cohort</span>
+            </label>
+
+            <div id="csvPreviewBox" class="hidden rounded-xl border p-3.5 text-xs space-y-2">
+              <div id="csvPreviewSummary" class="font-semibold"></div>
+              <div id="csvPreviewWarnings" class="text-amber-600 dark:text-amber-400 space-y-0.5"></div>
+              <div id="csvPreviewSample" class="max-h-32 overflow-y-auto bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg p-2 space-y-1"></div>
+              <button id="confirmCsvReplaceBtn" type="button" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition">
+                Confirm &amp; Replace Active Student List
+              </button>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-200 dark:border-zinc-800 pt-3 flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs text-slate-500 dark:text-zinc-400">Restore default Nov 2026 cohort?</span>
+            <button id="seedDefaultBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-xs font-semibold text-slate-800 dark:text-zinc-200 transition">Load Default 45 Students</button>
+          </div>
+        </section>
+
+        <!-- TAB 4: FIREBASE SETUP -->
+        <section id="adminTab-setup" class="hidden space-y-3 text-xs text-slate-700 dark:text-zinc-300 leading-relaxed">
+          <div id="firebaseStatusBanner" class="p-3 rounded-xl border font-semibold"></div>
+          <ol class="list-decimal list-inside space-y-2 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5">
+            <li>Go to <strong>Firebase Console</strong> → Add Project → Create <strong>Firestore Database</strong> (<code class="font-mono bg-white dark:bg-zinc-800 px-1 rounded">europe-west1</code> for lowest latency to Egypt).</li>
+            <li>Register a <strong>Web App</strong> in Project Settings and copy your 6-field <code class="font-mono bg-white dark:bg-zinc-800 px-1 rounded">firebaseConfig</code>.</li>
+            <li>Paste your keys into <code class="font-mono bg-white dark:bg-zinc-800 px-1 rounded">APP_CONFIG.FIREBASE_CONFIG</code> at the top of this HTML file, and set <code class="font-mono bg-white dark:bg-zinc-800 px-1 rounded">ACCESS_TOKEN</code> and <code class="font-mono bg-white dark:bg-zinc-800 px-1 rounded">ADMIN_PIN</code> (default: <code class="font-mono bg-white dark:bg-zinc-800 px-1 rounded">2026</code>).</li>
+            <li>Deploy this single file to <strong>Netlify Drop</strong>, <strong>Cloudflare Pages</strong>, or <strong>Firebase Hosting</strong>.</li>
+            <li>Once deployed with Firebase config, the top badge automatically switches from <strong>Local Preview</strong> to green <strong>Live Synced</strong> (or <strong>Offline · Queued</strong> if signal drops).</li>
+          </ol>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- PUBLIC AUDIT LOG MODAL -->
+  <div id="publicLogModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 w-full sm:max-w-2xl max-h-[88vh] flex flex-col rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
+      <div class="px-5 py-3.5 bg-zinc-900 text-white flex items-center justify-between shrink-0 border-b border-zinc-800">
+        <div>
+          <h2 class="text-base font-bold">Live Audit Log</h2>
+          <p class="text-[11px] text-zinc-400">All organizer status changes &amp; committee (لجنة) assignments</p>
+        </div>
+        <button id="closePublicLogBtn" type="button" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="publicLogSearchInput" type="search" placeholder="Filter by student name, ID, or organizer..." class="flex-1 px-3 py-2 text-xs bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white rounded-xl focus:outline-none" />
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs font-semibold text-amber-900 dark:text-amber-300 cursor-pointer shrink-0">
+            <input id="publicLogCorrectionsOnly" type="checkbox" class="rounded accent-amber-500" />
+            <span>Corrections Only</span>
+          </label>
+        </div>
+        <div id="publicLogListContainer" class="border border-slate-200 dark:border-zinc-800 rounded-xl divide-y divide-slate-100 dark:divide-zinc-800/80 max-h-[60vh] overflow-y-auto bg-white dark:bg-zinc-900/50"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SINGLE STUDENT COMMITTEE (لجنة) PICKER MODAL -->
+  <div id="committeePickerModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl shadow-2xl p-5 animate-slide-up">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <h3 id="cmPickerTitle" class="text-base font-bold text-slate-900 dark:text-white">Assign Committee (لجنة)</h3>
+          <p id="cmPickerSubtitle" class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5"></p>
+        </div>
+        <button id="closeCmPickerBtn" type="button" class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200">✕</button>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-zinc-400 mb-3">A student can belong to only one committee per department. Selecting a new number moves them automatically.</p>
+      <div id="cmQuickButtons" class="grid grid-cols-4 gap-2 mb-3"></div>
+      <form id="cmCustomForm" class="flex gap-2 mb-3">
+        <input id="cmCustomInput" type="number" min="1" step="1" inputmode="numeric" placeholder="Committee # (integer)" class="flex-1 px-3 py-2 text-xs bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:border-teal-500" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition">Set</button>
+      </form>
+      <button id="cmClearBtn" type="button" class="w-full py-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-semibold text-slate-600 dark:text-zinc-400 transition">Remove from Committee (لجنة)</button>
+    </div>
+  </div>
+
+  <!-- BATCH ASSIGN COMMITTEE MODAL (UNASSIGNED STUDENTS ONLY) -->
+  <div id="batchCommitteeModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 w-full sm:max-w-lg max-h-[88vh] flex flex-col rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
+      <div class="px-5 py-3.5 bg-zinc-900 text-white flex items-center justify-between shrink-0 border-b border-zinc-800">
+        <div>
+          <h3 id="batchCmTitle" class="text-base font-bold">Add Students to Committee (لجنة)</h3>
+          <p class="text-[11px] text-zinc-400">Only unassigned students in this department are shown</p>
+        </div>
+        <button id="closeBatchCmBtn" type="button" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div class="flex items-center gap-2">
+          <label for="batchCmNumberInput" class="text-xs font-bold text-slate-700 dark:text-zinc-300 shrink-0">لجنة #:</label>
+          <input id="batchCmNumberInput" type="number" min="1" step="1" inputmode="numeric" value="1" class="w-20 px-3 py-2 text-sm font-bold bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:border-teal-500" />
+          <input id="batchCmSearchInput" type="search" placeholder="Search unassigned name or ID..." class="flex-1 px-3 py-2 text-xs bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white rounded-xl focus:outline-none" />
+        </div>
+        <div id="batchCmStudentList" class="border border-slate-200 dark:border-zinc-800 rounded-xl divide-y divide-slate-100 dark:divide-zinc-800/80 max-h-[48vh] overflow-y-auto bg-white dark:bg-zinc-900/50"></div>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 flex items-center justify-between gap-2 shrink-0">
+        <span id="batchCmSelectedCount" class="text-xs font-semibold text-slate-600 dark:text-zinc-400">0 selected</span>
+        <button id="confirmBatchCmBtn" type="button" disabled class="px-4 py-2 rounded-xl bg-teal-600 disabled:bg-slate-300 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 text-white text-xs font-bold transition">Assign to لجنة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXTERNAL CONFIGURATION (Edit config.js before hosting) -->
+  <script src="./config.js"></script>
+
+  <!-- MAIN APPLICATION SCRIPT -->
+  <script type="module">
+    /* =========================================================================
+       TURNKEY CONFIGURATION — EDIT THESE VALUES BEFORE LIVE DEPLOYMENT
+       ========================================================================= */
+    const EXTERNAL_CFG = window.ORAL_EXAM_CONFIG || {};
+    const APP_CONFIG = {
+      ACCESS_TOKEN: EXTERNAL_CFG.ACCESS_TOKEN ?? "",
+      ADMIN_PIN: EXTERNAL_CFG.ADMIN_PIN ?? "2026",
+      DEFAULT_SESSION_TITLE: EXTERNAL_CFG.DEFAULT_SESSION_TITLE ?? "Derm & Andro Oral Exam — Nov 2026",
+      FIREBASE_CONFIG: Object.assign({
+        apiKey: "",
+        authDomain: "",
+        projectId: "",
+        storageBucket: "",
+        messagingSenderId: "",
+        appId: ""
+      }, EXTERNAL_CFG.FIREBASE_CONFIG || {})
+    };
+
+    /* =========================================================================
+       PRE-SEEDED COHORT — 45 ELIGIBLE STUDENTS (NOV 2026)
+       ========================================================================= */
+    const DEFAULT_STUDENTS = [
+      { id: "20170390", name: "عبد الله هشام الدين محمد", note: "" },
+      { id: "20170930", name: "مريم شياع عيدان", note: "" },
+      { id: "20170933", name: "بنين حميد شناوه حاجم", note: "حضور ١&٢" },
+      { id: "20170944", name: "الاء محسن سالم بن مسلم", note: "" },
+      { id: "20171006", name: "أريج عبد الهادى ابراهيم عبد الله", note: "" },
+      { id: "20171046", name: "حمزه عمر على سلمان", note: "" },
+      { id: "20171053", name: "عبد المجيد طاهر عولاد", note: "" },
+      { id: "20171166", name: "مكرم عبد الله عبد الوهاب السماوى", note: "" },
+      { id: "20171172", name: "خالد عبد الله مسعد الشرجى", note: "" },
+      { id: "20171179", name: "ادهم محمد محمود جندية", note: "" },
+      { id: "20171200", name: "مصطفى رافد عبد خلف", note: "" },
+      { id: "20171218", name: "محمد احمد عطيه عواد", note: "" },
+      { id: "20171230", name: "مريم عصام الدين حسين محمد", note: "" },
+      { id: "20160432", name: "عمر سلامه عبد العزيز", note: "" },
+      { id: "20160563", name: "محمد ياسر محمود حافظ", note: "" },
+      { id: "20161138", name: "محمد موسي محمد نور", note: "" },
+      { id: "20150108", name: "اسماء حسين عبدالباقى عمر", note: "" },
+      { id: "20150944", name: "محمود جمعه أحمد محمد", note: "" },
+      { id: "20151014", name: "مصطفى محمد ابو بكر", note: "" },
+      { id: "20151062", name: "رحاب نعمان حسن محمد يحيى", note: "" },
+      { id: "20151144", name: "محمد اسامه يوسف محمد", note: "" },
+      { id: "20151173", name: "سمير سوراب سنجاى كومار تاكور", note: "" },
+      { id: "20140393", name: "باسل عبد الغنى كولكو", note: "" },
+      { id: "20140404", name: "بكر محمد على شايف", note: "" },
+      { id: "20140691", name: "عمر عبده محمد زين", note: "" },
+      { id: "20140961", name: "محمد محمود محمد فريد", note: "" },
+      { id: "20141133", name: "نورا مهيب محمد المهدى", note: "" },
+      { id: "2013498", name: "حسن محمد حسن شريف", note: "" },
+      { id: "20110349", name: "ايه رافت اسماعيل محمد حسن", note: "" },
+      { id: "201068", name: "علاء على علاء الرشيدى", note: "" },
+      { id: "200811238", name: "مروه محمد عبدالحفيظ", note: "" },
+      { id: "980037", name: "احمد رياض محمد", note: "" },
+      { id: "20171054", name: "عبد الله حيدر أمين", note: "" },
+      { id: "20150654", name: "ميشيل هانى نبيل لطف الله", note: "حضور ١&٢" },
+      { id: "20151109", name: "ربيع حسين محمود عزام", note: "" },
+      { id: "20141247", name: "هاجر ياسر سعيد حسن ابراهيم محمد عوض", note: "" },
+      { id: "20141471", name: "محمد عبد السلام محمد على", note: "" },
+      { id: "2008911262", name: "وائل ممدوح احمد المصرى", note: "" },
+      { id: "200891398", name: "ايه كمال عوض ابوالخير", note: "" },
+      { id: "20160419", name: "علاء محمد خضرى عبد الرحمن", note: "" },
+      { id: "20090911090", name: "محمد محمد هشام الدين سيد", note: "حضور ٣" },
+      { id: "2013559", name: "ريمون نعيم جرجس قلتس", note: "ايقاف تجنيد" },
+      { id: "20090911016", name: "محمد اشرف عبدالمجيد محمد", note: "" },
+      { id: "9707701054", name: "نادى احمد محمد حسين", note: "" },
+      { id: "2002851004", name: "محمد نجاح صلاح محمد", note: "ايقاف تجنيد" }
+    ];
+
+    /* =========================================================================
+       STORAGE & THEME HELPERS
+       ========================================================================= */
+    const STORAGE_KEYS = {
+      identity: "oral_exam_identity_v1",
+      adminUnlocked: "oral_exam_admin_unlocked_v1",
+      theme: "oral_exam_theme_v1",
+      localSession: "oral_exam_local_session_v1",
+      localStudents: "oral_exam_local_students_v1",
+      localLogs: "oral_exam_local_logs_v1"
+    };
+
+    function safeGet(storage, key, fallback = null) {
+      try {
+        const raw = storage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function safeSet(storage, key, value) {
+      try {
+        storage.setItem(key, JSON.stringify(value));
+      } catch {}
+    }
+
+    function applyTheme(mode) {
+      const isDark = mode !== "light";
+      document.documentElement.classList.toggle("dark", isDark);
+      el.themeIconSun.classList.toggle("hidden", !isDark);
+      el.themeIconMoon.classList.toggle("hidden", isDark);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", isDark ? "#000000" : "#ffffff");
+    }
+
+    /* =========================================================================
+       ARABIC NORMALIZATION & UTILITIES
+       ========================================================================= */
+    function normalizeArabic(str) {
+      return String(str || "")
+        .replace(/[\u064B-\u065F\u0670]/g, "")
+        .replace(/[أإآٱ]/g, "ا")
+        .replace(/ة/g, "ه")
+        .replace(/ى/g, "ي")
+        .replace(/عبد\s+ال/g, "عبدال")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+    }
+
+    function matchesPermissiveQuery(haystackParts, rawQuery) {
+      const qNorm = normalizeArabic(rawQuery);
+      if (!qNorm) return true;
+      const tokens = qNorm.split(" ").filter(Boolean);
+      const haystack = normalizeArabic(haystackParts.join(" "));
+      return tokens.every((t) => haystack.includes(t));
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatTime(ts) {
+      if (!ts) return "";
+      return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function formatDateTime(ts) {
+      if (!ts) return "";
+      return new Date(ts).toLocaleString([], {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+    }
+
+    function makeStudentRecord(row, orderIndex) {
+      return {
+        id: String(row.id).trim(),
+        name: String(row.name).trim(),
+        note: String(row.note || "").trim(),
+        order: orderIndex,
+        derm: { status: "pending", committee: null, updatedBy: null, updatedAt: null },
+        andro: { status: "pending", committee: null, updatedBy: null, updatedAt: null }
+      };
+    }
+
+    function getStudentCommittee(student, dept) {
+      const val = student[dept]?.committee ?? student[dept]?.subgroup ?? null;
+      return val === null || val === "" || val === undefined ? null : Number(val);
+    }
+
+    const STATUS_META = {
+      pending: {
+        label: "Pending",
+        ar: "منتظر",
+        next: "in_line",
+        btnClass: "bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 border-slate-300 dark:border-zinc-700",
+        dotClass: "bg-slate-400 dark:bg-zinc-500"
+      },
+      in_line: {
+        label: "In Line",
+        ar: "في الدور",
+        next: "done",
+        prev: "pending",
+        btnClass: "bg-amber-100 hover:bg-amber-200/80 dark:bg-amber-950/70 dark:hover:bg-amber-900/70 text-amber-950 dark:text-amber-200 border-amber-400 dark:border-amber-600/80",
+        dotClass: "bg-amber-500 dark:bg-amber-400"
+      },
+      done: {
+        label: "Done",
+        ar: "انتهى",
+        next: null,
+        prev: "in_line",
+        btnClass: "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-200 border-emerald-400 dark:border-emerald-700/80",
+        dotClass: "bg-emerald-600 dark:bg-emerald-400"
+      }
+    };
+
+    const FILTER_DEFS = [
+      { key: "all", label: "All Students", short: "All", dot: "bg-zinc-400" },
+      { key: "missing_both", label: "Missing Both", short: "Missing Both", dot: "bg-rose-400" },
+      { key: "in_line_derm", label: "In Line · Derm", short: "In Line Derm", dot: "bg-amber-400" },
+      { key: "in_line_andro", label: "In Line · Andro", short: "In Line Andro", dot: "bg-orange-400" },
+      { key: "missing_derm", label: "Missing Derm", short: "Missing Derm", dot: "bg-teal-400" },
+      { key: "missing_andro", label: "Missing Andro", short: "Missing Andro", dot: "bg-indigo-400" },
+      { key: "completed", label: "Completed Both", short: "Done", dot: "bg-emerald-400" }
+    ];
+
+    /* =========================================================================
+       APPLICATION STATE
+       ========================================================================= */
+    const state = {
+      mode: "local",
+      online: navigator.onLine,
+      hasPendingWrites: false,
+      theme: safeGet(localStorage, STORAGE_KEYS.theme, "dark"),
+      sessionTitle: APP_CONFIG.DEFAULT_SESSION_TITLE,
+      students: [],
+      logs: [],
+      activeFilter: "all",
+      filterMenuOpen: false,
+      searchBarOpen: false,
+      searchQuery: "",
+      viewMode: "list", // "list" | "committees"
+      committeeDept: "derm",
+      collapsedCommittees: {},
+      cmPickerTarget: null,
+      batchSelectedIds: new Set(),
+      identity: safeGet(localStorage, STORAGE_KEYS.identity, null),
+      adminUnlocked: Boolean(safeGet(sessionStorage, STORAGE_KEYS.adminUnlocked, false)),
+      activeAdminTab: "exports",
+      pendingCsvRows: null,
+      undoTimer: null,
+      lastUndoPayload: null,
+      pendingConfirmAction: null
+    };
+
+    let fb = null;
+    let bc = null;
+
+    /* =========================================================================
+       DOM REFERENCES
+       ========================================================================= */
+    const el = {
+      accessDeniedScreen: document.getElementById("accessDeniedScreen"),
+      appShell: document.getElementById("appShell"),
+      stickyHeader: document.getElementById("stickyHeader"),
+      sessionTitleEl: document.getElementById("sessionTitleEl"),
+      syncPill: document.getElementById("syncPill"),
+      syncDot: document.getElementById("syncDot"),
+      syncText: document.getElementById("syncText"),
+      progressSummary: document.getElementById("progressSummary"),
+      identityBtn: document.getElementById("identityBtn"),
+      stationDot: document.getElementById("stationDot"),
+      identityLabel: document.getElementById("identityLabel"),
+      themeToggleBtn: document.getElementById("themeToggleBtn"),
+      themeIconSun: document.getElementById("themeIconSun"),
+      themeIconMoon: document.getElementById("themeIconMoon"),
+      navListBtn: document.getElementById("navListBtn"),
+      navCommitteesBtn: document.getElementById("navCommitteesBtn"),
+      openPublicLogBtn: document.getElementById("openPublicLogBtn"),
+      headerLogCount: document.getElementById("headerLogCount"),
+      openAdminBtn: document.getElementById("openAdminBtn"),
+      committeeToolbar: document.getElementById("committeeToolbar"),
+      adminCommitteeDeptSwitch: document.getElementById("adminCommitteeDeptSwitch"),
+      cmDeptDermBtn: document.getElementById("cmDeptDermBtn"),
+      cmDeptAndroBtn: document.getElementById("cmDeptAndroBtn"),
+      committeeDeptLabel: document.getElementById("committeeDeptLabel"),
+      openNewCommitteeBtn: document.getElementById("openNewCommitteeBtn"),
+      studentList: document.getElementById("studentList"),
+      emptyState: document.getElementById("emptyState"),
+      // Floating bottom dock
+      filterDropdownBtn: document.getElementById("filterDropdownBtn"),
+      activeFilterDot: document.getElementById("activeFilterDot"),
+      activeFilterLabel: document.getElementById("activeFilterLabel"),
+      activeFilterCount: document.getElementById("activeFilterCount"),
+      filterChevron: document.getElementById("filterChevron"),
+      filterMenuBackdrop: document.getElementById("filterMenuBackdrop"),
+      filterMenuPopover: document.getElementById("filterMenuPopover"),
+      filterMenuProgress: document.getElementById("filterMenuProgress"),
+      filterMenuList: document.getElementById("filterMenuList"),
+      bottomActionDock: document.getElementById("bottomActionDock"),
+      floatingSearchBtn: document.getElementById("floatingSearchBtn"),
+      searchActiveDot: document.getElementById("searchActiveDot"),
+      activeSearchChip: document.getElementById("activeSearchChip"),
+      activeSearchChipText: document.getElementById("activeSearchChipText"),
+      floatingSearchBar: document.getElementById("floatingSearchBar"),
+      searchInput: document.getElementById("searchInput"),
+      clearSearchBtn: document.getElementById("clearSearchBtn"),
+      closeSearchBarBtn: document.getElementById("closeSearchBarBtn"),
+      // Modals
+      swipeViewPill: document.getElementById("swipeViewPill"),
+      swipeViewPillText: document.getElementById("swipeViewPillText"),
+      undoToast: document.getElementById("undoToast"),
+      undoMessage: document.getElementById("undoMessage"),
+      undoActionBtn: document.getElementById("undoActionBtn"),
+      identityModal: document.getElementById("identityModal"),
+      closeIdentityBtn: document.getElementById("closeIdentityBtn"),
+      identityForm: document.getElementById("identityForm"),
+      organizerNameInput: document.getElementById("organizerNameInput"),
+      identityPinWrap: document.getElementById("identityPinWrap"),
+      identityPinInput: document.getElementById("identityPinInput"),
+      identityPinError: document.getElementById("identityPinError"),
+      confirmModal: document.getElementById("confirmModal"),
+      confirmTitle: document.getElementById("confirmTitle"),
+      confirmBody: document.getElementById("confirmBody"),
+      confirmCancelBtn: document.getElementById("confirmCancelBtn"),
+      confirmOkBtn: document.getElementById("confirmOkBtn"),
+      adminPinModal: document.getElementById("adminPinModal"),
+      closePinModalBtn: document.getElementById("closePinModalBtn"),
+      adminPinForm: document.getElementById("adminPinForm"),
+      adminPinInput: document.getElementById("adminPinInput"),
+      adminPinError: document.getElementById("adminPinError"),
+      adminDrawer: document.getElementById("adminDrawer"),
+      closeAdminBtn: document.getElementById("closeAdminBtn"),
+      logCountBadge: document.getElementById("logCountBadge"),
+      exportResultsBtn: document.getElementById("exportResultsBtn"),
+      exportLogsBtn: document.getElementById("exportLogsBtn"),
+      resetConfirmInput: document.getElementById("resetConfirmInput"),
+      resetAllBtn: document.getElementById("resetAllBtn"),
+      logSearchInput: document.getElementById("logSearchInput"),
+      logCorrectionsOnly: document.getElementById("logCorrectionsOnly"),
+      logListContainer: document.getElementById("logListContainer"),
+      downloadTemplateBtn: document.getElementById("downloadTemplateBtn"),
+      newSessionTitleInput: document.getElementById("newSessionTitleInput"),
+      csvFileInput: document.getElementById("csvFileInput"),
+      clearLogsOnReplace: document.getElementById("clearLogsOnReplace"),
+      csvPreviewBox: document.getElementById("csvPreviewBox"),
+      csvPreviewSummary: document.getElementById("csvPreviewSummary"),
+      csvPreviewWarnings: document.getElementById("csvPreviewWarnings"),
+      csvPreviewSample: document.getElementById("csvPreviewSample"),
+      confirmCsvReplaceBtn: document.getElementById("confirmCsvReplaceBtn"),
+      seedDefaultBtn: document.getElementById("seedDefaultBtn"),
+      firebaseStatusBanner: document.getElementById("firebaseStatusBanner"),
+      publicLogModal: document.getElementById("publicLogModal"),
+      closePublicLogBtn: document.getElementById("closePublicLogBtn"),
+      publicLogSearchInput: document.getElementById("publicLogSearchInput"),
+      publicLogCorrectionsOnly: document.getElementById("publicLogCorrectionsOnly"),
+      publicLogListContainer: document.getElementById("publicLogListContainer"),
+      committeePickerModal: document.getElementById("committeePickerModal"),
+      cmPickerTitle: document.getElementById("cmPickerTitle"),
+      cmPickerSubtitle: document.getElementById("cmPickerSubtitle"),
+      closeCmPickerBtn: document.getElementById("closeCmPickerBtn"),
+      cmQuickButtons: document.getElementById("cmQuickButtons"),
+      cmCustomForm: document.getElementById("cmCustomForm"),
+      cmCustomInput: document.getElementById("cmCustomInput"),
+      cmClearBtn: document.getElementById("cmClearBtn"),
+      batchCommitteeModal: document.getElementById("batchCommitteeModal"),
+      batchCmTitle: document.getElementById("batchCmTitle"),
+      closeBatchCmBtn: document.getElementById("closeBatchCmBtn"),
+      batchCmNumberInput: document.getElementById("batchCmNumberInput"),
+      batchCmSearchInput: document.getElementById("batchCmSearchInput"),
+      batchCmStudentList: document.getElementById("batchCmStudentList"),
+      batchCmSelectedCount: document.getElementById("batchCmSelectedCount"),
+      confirmBatchCmBtn: document.getElementById("confirmBatchCmBtn")
+    };
+
+    /* =========================================================================
+       AUTO-HIDE HEADER ON SCROLL DOWN
+       ========================================================================= */
+    let lastScrollY = window.scrollY || 0;
+    window.addEventListener("scroll", () => {
+      const currentY = window.scrollY || 0;
+      if (currentY < 40) {
+        el.stickyHeader.classList.remove("header-hidden");
+      } else if (currentY > lastScrollY + 10) {
+        el.stickyHeader.classList.add("header-hidden");
+      } else if (currentY < lastScrollY - 10) {
+        el.stickyHeader.classList.remove("header-hidden");
+      }
+      lastScrollY = currentY;
+    }, { passive: true });
+
+    /* =========================================================================
+       DATA LAYER (LOCAL PREVIEW + FIREBASE FIRESTORE)
+       ========================================================================= */
+    async function initDataLayer() {
+      const hasFirebase = Boolean(APP_CONFIG.FIREBASE_CONFIG?.apiKey && APP_CONFIG.FIREBASE_CONFIG?.projectId);
+
+      if (hasFirebase) {
+        try {
+          const [appMod, fsMod] = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js")
+          ]);
+          const app = appMod.initializeApp(APP_CONFIG.FIREBASE_CONFIG);
+          const db = fsMod.initializeFirestore(app, {
+            localCache: fsMod.persistentLocalCache({
+              tabManager: fsMod.persistentMultipleTabManager()
+            })
+          });
+          fb = { db, ...fsMod };
+          state.mode = "firebase";
+          subscribeFirebase();
+          updateSyncPill();
+          return;
+        } catch (err) {
+          console.error("Firebase init failed, falling back to Local Preview:", err);
+        }
+      }
+
+      state.mode = "local";
+      loadLocalState();
+      try {
+        bc = new BroadcastChannel("oral_exam_tracker_sync");
+        bc.onmessage = () => {
+          loadLocalState();
+          renderAll();
+        };
+      } catch {}
+      updateSyncPill();
+      renderAll();
+    }
+
+    function loadLocalState() {
+      const savedSession = safeGet(localStorage, STORAGE_KEYS.localSession, null);
+      const savedStudents = safeGet(localStorage, STORAGE_KEYS.localStudents, null);
+      const savedLogs = safeGet(localStorage, STORAGE_KEYS.localLogs, null);
+
+      state.sessionTitle = savedSession?.title || APP_CONFIG.DEFAULT_SESSION_TITLE;
+      if (Array.isArray(savedStudents) && savedStudents.length > 0) {
+        state.students = savedStudents;
+      } else {
+        state.students = DEFAULT_STUDENTS.map((r, idx) => makeStudentRecord(r, idx));
+        persistLocalState();
+      }
+      state.logs = Array.isArray(savedLogs) ? savedLogs : [];
+    }
+
+    function persistLocalState() {
+      safeSet(localStorage, STORAGE_KEYS.localSession, { title: state.sessionTitle, updatedAt: Date.now() });
+      safeSet(localStorage, STORAGE_KEYS.localStudents, state.students);
+      safeSet(localStorage, STORAGE_KEYS.localLogs, state.logs);
+      if (bc) {
+        try { bc.postMessage({ type: "sync" }); } catch {}
+      }
+    }
+
+    function subscribeFirebase() {
+      const { db, doc, collection, onSnapshot, query, orderBy } = fb;
+
+      onSnapshot(doc(db, "sessions", "active"), (snap) => {
+        if (snap.exists() && snap.data().title) {
+          state.sessionTitle = snap.data().title;
+          el.sessionTitleEl.textContent = state.sessionTitle;
+        }
+      });
+
+      onSnapshot(
+        query(collection(db, "sessions", "active", "students"), orderBy("order", "asc")),
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          state.hasPendingWrites = snapshot.metadata.hasPendingWrites;
+          state.students = snapshot.docs.map((d) => d.data());
+          updateSyncPill();
+          renderAll();
+        }
+      );
+
+      onSnapshot(
+        query(collection(db, "sessions", "active", "logs"), orderBy("timestamp", "desc")),
+        (snapshot) => {
+          state.logs = snapshot.docs.map((d) => ({ logId: d.id, ...d.data() }));
+          el.logCountBadge.textContent = String(state.logs.length);
+          el.headerLogCount.textContent = String(state.logs.length);
+          if (!el.adminDrawer.classList.contains("hidden") && state.activeAdminTab === "logs") renderAuditLogs();
+          if (!el.publicLogModal.classList.contains("hidden")) renderPublicAuditLogs();
+        }
+      );
+    }
+
+    async function commitStatusChange(studentId, dept, newStatus, actionType) {
+      const student = state.students.find((s) => s.id === studentId);
+      if (!student) return;
+
+      const fromStatus = student[dept]?.status || "pending";
+      if (fromStatus === newStatus) return;
+
+      const now = Date.now();
+      const orgName = state.identity?.name || "Organizer";
+      const orgStation = state.identity?.station || "both";
+      const logEntry = {
+        timestamp: now,
+        studentId: student.id,
+        studentName: student.name,
+        department: dept,
+        fromStatus,
+        toStatus: newStatus,
+        actionType,
+        organizerName: orgName,
+        organizerStation: orgStation
+      };
+
+      if (state.mode === "firebase" && fb) {
+        const { db, doc, collection, writeBatch } = fb;
+        const batch = writeBatch(db);
+        batch.update(doc(db, "sessions", "active", "students", student.id), {
+          [`${dept}.status`]: newStatus,
+          [`${dept}.updatedBy`]: orgName,
+          [`${dept}.updatedAt`]: now
+        });
+        batch.set(doc(collection(db, "sessions", "active", "logs")), logEntry);
+        await batch.commit();
+      } else {
+        student[dept] = { ...(student[dept] || {}), status: newStatus, updatedBy: orgName, updatedAt: now };
+        state.logs.unshift({ logId: `local_${now}_${Math.random().toString(36).slice(2, 6)}`, ...logEntry });
+        persistLocalState();
+        renderAll();
+      }
+
+      if (actionType !== "undo") {
+        showUndoToast(student, dept, fromStatus, newStatus);
+      }
+    }
+
+    async function commitCommitteeChange(studentId, dept, newCommittee) {
+      const student = state.students.find((s) => s.id === studentId);
+      if (!student) return;
+      const parsed = newCommittee === null || newCommittee === "" ? null : parseInt(newCommittee, 10);
+      if (parsed !== null && (!Number.isInteger(parsed) || parsed < 1)) return;
+
+      const prevCm = getStudentCommittee(student, dept);
+      if (prevCm === parsed) return;
+
+      const now = Date.now();
+      const orgName = state.identity?.name || "Organizer";
+      const orgStation = state.identity?.station || "both";
+      const logEntry = {
+        timestamp: now,
+        studentId: student.id,
+        studentName: student.name,
+        department: dept,
+        fromStatus: prevCm === null ? "لجنة -" : `لجنة ${prevCm}`,
+        toStatus: parsed === null ? "لجنة -" : `لجنة ${parsed}`,
+        actionType: "committee_assign",
+        organizerName: orgName,
+        organizerStation: orgStation
+      };
+
+      if (state.mode === "firebase" && fb) {
+        const { db, doc, collection, writeBatch } = fb;
+        const batch = writeBatch(db);
+        batch.update(doc(db, "sessions", "active", "students", student.id), {
+          [`${dept}.committee`]: parsed
+        });
+        batch.set(doc(collection(db, "sessions", "active", "logs")), logEntry);
+        await batch.commit();
+      } else {
+        student[dept] = { ...(student[dept] || { status: "pending" }), committee: parsed };
+        state.logs.unshift({ logId: `local_${now}_${Math.random().toString(36).slice(2, 6)}`, ...logEntry });
+        persistLocalState();
+        renderAll();
+      }
+    }
+
+    async function commitBatchCommittee(studentIds, dept, committeeNum) {
+      const parsed = parseInt(committeeNum, 10);
+      if (!Number.isInteger(parsed) || parsed < 1 || studentIds.length === 0) return;
+
+      const now = Date.now();
+      const orgName = state.identity?.name || "Organizer";
+      const orgStation = state.identity?.station || "both";
+
+      const eligibleIds = studentIds.filter((sid) => {
+        const st = state.students.find((x) => x.id === sid);
+        return st && getStudentCommittee(st, dept) === null;
+      });
+      if (eligibleIds.length === 0) return;
+
+      if (state.mode === "firebase" && fb) {
+        const { db, doc, collection, writeBatch } = fb;
+        let batch = writeBatch(db);
+        let ops = 0;
+        for (const sid of eligibleIds) {
+          const student = state.students.find((x) => x.id === sid);
+          if (!student) continue;
+          batch.update(doc(db, "sessions", "active", "students", sid), { [`${dept}.committee`]: parsed });
+          batch.set(doc(collection(db, "sessions", "active", "logs")), {
+            timestamp: now,
+            studentId: student.id,
+            studentName: student.name,
+            department: dept,
+            fromStatus: "لجنة -",
+            toStatus: `لجنة ${parsed}`,
+            actionType: "committee_assign",
+            organizerName: orgName,
+            organizerStation: orgStation
+          });
+          ops += 2;
+          if (ops >= 400) {
+            await batch.commit();
+            batch = writeBatch(db);
+            ops = 0;
+          }
+        }
+        if (ops > 0) await batch.commit();
+      } else {
+        for (const sid of eligibleIds) {
+          const student = state.students.find((x) => x.id === sid);
+          if (!student) continue;
+          student[dept] = { ...(student[dept] || { status: "pending" }), committee: parsed };
+          state.logs.unshift({
+            logId: `local_${now}_${Math.random().toString(36).slice(2, 6)}`,
+            timestamp: now,
+            studentId: student.id,
+            studentName: student.name,
+            department: dept,
+            fromStatus: "لجنة -",
+            toStatus: `لجنة ${parsed}`,
+            actionType: "committee_assign",
+            organizerName: orgName,
+            organizerStation: orgStation
+          });
+        }
+        persistLocalState();
+        renderAll();
+      }
+    }
+
+    async function replaceCohort(rows, newTitle, clearLogs) {
+      const now = Date.now();
+      const finalTitle = (newTitle || "").trim() || state.sessionTitle;
+      const newRecords = rows.map((r, idx) => makeStudentRecord(r, idx));
+      const logEntry = {
+        timestamp: now,
+        studentId: "ALL",
+        studentName: `Cohort replaced (${newRecords.length} students)`,
+        department: "admin",
+        fromStatus: "-",
+        toStatus: "pending",
+        actionType: "admin_csv_replace",
+        organizerName: state.identity?.name || "Admin",
+        organizerStation: "admin"
+      };
+
+      if (state.mode === "firebase" && fb) {
+        const { db, doc, collection, getDocs, writeBatch } = fb;
+        const existingSnap = await getDocs(collection(db, "sessions", "active", "students"));
+        let batch = writeBatch(db);
+        let ops = 0;
+        const flushIfNeeded = async () => {
+          if (ops >= 400) {
+            await batch.commit();
+            batch = writeBatch(db);
+            ops = 0;
+          }
+        };
+        for (const d of existingSnap.docs) { batch.delete(d.ref); ops++; await flushIfNeeded(); }
+        if (clearLogs) {
+          const logsSnap = await getDocs(collection(db, "sessions", "active", "logs"));
+          for (const d of logsSnap.docs) { batch.delete(d.ref); ops++; await flushIfNeeded(); }
+        }
+        for (const rec of newRecords) { batch.set(doc(db, "sessions", "active", "students", rec.id), rec); ops++; await flushIfNeeded(); }
+        batch.set(doc(db, "sessions", "active"), {
+          title: finalTitle,
+          studentCount: newRecords.length,
+          updatedAt: now,
+          updatedBy: state.identity?.name || "Admin"
+        });
+        batch.set(doc(collection(db, "sessions", "active", "logs")), logEntry);
+        await batch.commit();
+      } else {
+        state.sessionTitle = finalTitle;
+        state.students = newRecords;
+        if (clearLogs) state.logs = [];
+        state.logs.unshift({ logId: `local_${now}`, ...logEntry });
+        persistLocalState();
+        renderAll();
+      }
+    }
+
+    async function resetAllStatuses() {
+      const now = Date.now();
+      const logEntry = {
+        timestamp: now,
+        studentId: "ALL",
+        studentName: `Reset all ${state.students.length} students to Pending`,
+        department: "admin",
+        fromStatus: "*",
+        toStatus: "pending",
+        actionType: "admin_reset",
+        organizerName: state.identity?.name || "Admin",
+        organizerStation: "admin"
+      };
+
+      if (state.mode === "firebase" && fb) {
+        const { db, doc, collection, writeBatch } = fb;
+        let batch = writeBatch(db);
+        let ops = 0;
+        for (const s of state.students) {
+          batch.update(doc(db, "sessions", "active", "students", s.id), {
+            derm: { status: "pending", committee: null, updatedBy: null, updatedAt: null },
+            andro: { status: "pending", committee: null, updatedBy: null, updatedAt: null }
+          });
+          ops++;
+          if (ops >= 400) { await batch.commit(); batch = writeBatch(db); ops = 0; }
+        }
+        batch.set(doc(collection(db, "sessions", "active", "logs")), logEntry);
+        await batch.commit();
+      } else {
+        state.students = state.students.map((s) => ({
+          ...s,
+          derm: { status: "pending", committee: null, updatedBy: null, updatedAt: null },
+          andro: { status: "pending", committee: null, updatedBy: null, updatedAt: null }
+        }));
+        state.logs.unshift({ logId: `local_${now}`, ...logEntry });
+        persistLocalState();
+        renderAll();
+      }
+    }
+
+    /* =========================================================================
+       RENDERING
+       ========================================================================= */
+    function updateSyncPill() {
+      if (state.mode === "local") {
+        el.syncPill.className = "shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30";
+        el.syncDot.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
+        el.syncText.textContent = "Local Preview";
+      } else if (!state.online || state.hasPendingWrites) {
+        el.syncPill.className = "shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30";
+        el.syncDot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse";
+        el.syncText.textContent = state.online ? "Syncing..." : "Offline · Queued";
+      } else {
+        el.syncPill.className = "shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30";
+        el.syncDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
+        el.syncText.textContent = "Live Synced";
+      }
+
+      if (state.mode === "firebase") {
+        el.firebaseStatusBanner.className = "p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-semibold";
+        el.firebaseStatusBanner.textContent = `Connected to Firebase Firestore (${APP_CONFIG.FIREBASE_CONFIG.projectId}) with offline persistence enabled.`;
+      } else {
+        el.firebaseStatusBanner.className = "p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 font-semibold";
+        el.firebaseStatusBanner.textContent = "Running in Local Preview Mode. Paste your Firebase Web App config in APP_CONFIG.FIREBASE_CONFIG to switch automatically to Live Synced.";
+      }
+    }
+
+    function updateIdentityBadge() {
+      if (!state.identity) {
+        el.identityLabel.textContent = "Set Station";
+        el.stationDot.className = "w-2 h-2 rounded-full bg-slate-400";
+        return;
+      }
+      const map = {
+        derm: { short: "Derm", dot: "bg-teal-400" },
+        andro: { short: "Andro", dot: "bg-indigo-400" },
+        both: { short: "Admin", dot: "bg-amber-400" }
+      };
+      const cfg = map[state.identity.station] || map.both;
+      el.stationDot.className = `w-2 h-2 rounded-full ${cfg.dot}`;
+      el.identityLabel.textContent = `${cfg.short} · ${state.identity.name}`;
+    }
+
+    function computeFilters() {
+      const counts = {
+        all: state.students.length,
+        missing_both: 0,
+        in_line_derm: 0,
+        in_line_andro: 0,
+        missing_derm: 0,
+        missing_andro: 0,
+        completed: 0
+      };
+      for (const s of state.students) {
+        const d = s.derm?.status || "pending";
+        const a = s.andro?.status || "pending";
+        if (d === "pending" && a === "pending") counts.missing_both++;
+        if (d === "in_line") counts.in_line_derm++;
+        if (a === "in_line") counts.in_line_andro++;
+        if (d !== "done" && a === "done") counts.missing_derm++;
+        if (a !== "done" && d === "done") counts.missing_andro++;
+        if (d === "done" && a === "done") counts.completed++;
+      }
+      return counts;
+    }
+
+    function matchesFilter(s, filterKey) {
+      const d = s.derm?.status || "pending";
+      const a = s.andro?.status || "pending";
+      switch (filterKey) {
+        case "missing_both": return d === "pending" && a === "pending";
+        case "in_line_derm": return d === "in_line";
+        case "in_line_andro": return a === "in_line";
+        case "missing_derm": return d !== "done" && a === "done";
+        case "missing_andro": return a !== "done" && d === "done";
+        case "completed": return d === "done" && a === "done";
+        default: return true;
+      }
+    }
+
+    function renderFloatingFilterUI(counts) {
+      const activeDef = FILTER_DEFS.find((f) => f.key === state.activeFilter) || FILTER_DEFS[0];
+      el.activeFilterDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${activeDef.dot}`;
+      el.activeFilterLabel.textContent = activeDef.short;
+      el.activeFilterCount.textContent = String(counts[activeDef.key] ?? 0);
+      el.filterMenuProgress.textContent = `${counts.completed}/${counts.all} done`;
+
+      el.filterMenuList.innerHTML = FILTER_DEFS.map((f) => {
+        const active = f.key === state.activeFilter;
+        const count = counts[f.key] ?? 0;
+        const rowCls = active
+          ? "bg-teal-600 text-white"
+          : "text-slate-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-900";
+        const badgeCls = active
+          ? "bg-black/25 text-white"
+          : "bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300";
+        return `
+          <button type="button" data-filter="${f.key}" class="w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-xs font-semibold transition ${rowCls}">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full ${active ? "bg-white" : f.dot}"></span>
+              <span>${f.label}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCls}">${count}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function updateFloatingSearchUI() {
+      const hasQuery = state.searchQuery.trim().length > 0;
+      el.searchActiveDot.classList.toggle("hidden", !hasQuery);
+      el.clearSearchBtn.classList.toggle("hidden", !hasQuery);
+      el.activeSearchChip.classList.toggle("hidden", !hasQuery || state.searchBarOpen);
+      if (hasQuery) el.activeSearchChipText.textContent = state.searchQuery.trim();
+    }
+
+    function setFilterMenuOpen(open) {
+      state.filterMenuOpen = open;
+      if (open) setSearchBarOpen(false);
+      el.filterMenuBackdrop.classList.toggle("hidden", !open);
+      el.filterMenuPopover.classList.toggle("hidden", !open);
+      el.filterChevron.classList.toggle("rotate-180", open);
+    }
+
+    function keepSearchResultsVisible() {
+      if (!state.searchBarOpen) return;
+      if (state.searchQuery.trim().length > 0) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    }
+
+    function setSearchBarOpen(open) {
+      state.searchBarOpen = open;
+      if (open) setFilterMenuOpen(false);
+      el.floatingSearchBar.classList.toggle("hidden", !open);
+      if (el.bottomActionDock) el.bottomActionDock.classList.toggle("hidden", open);
+      updateFloatingSearchUI();
+      if (open) {
+        setTimeout(() => {
+          el.searchInput.focus({ preventScroll: true });
+          keepSearchResultsVisible();
+        }, 30);
+      } else {
+        el.searchInput.blur();
+      }
+    }
+
+    function getActiveCommitteeDept() {
+      const station = state.identity?.station || "derm";
+      if (station === "derm") return "derm";
+      if (station === "andro") return "andro";
+      return state.committeeDept || "derm";
+    }
+
+    function renderDeptControl(student, dept, deptLabel) {
+      const info = student[dept] || { status: "pending", updatedBy: null, updatedAt: null };
+      const meta = STATUS_META[info.status] || STATUS_META.pending;
+      const station = state.identity?.station || "both";
+      const isStationLocked = station !== "both" && station !== dept;
+      const otherDept = dept === "derm" ? "andro" : "derm";
+      const otherShort = otherDept === "derm" ? "Derm" : "Andro";
+      const busyInOther = (student[otherDept]?.status || "pending") === "in_line";
+      const warnOtherLine = !isStationLocked && info.status === "pending" && busyInOther;
+
+      const isDone = info.status === "done";
+      const isDisabled = isDone || isStationLocked;
+      const canStepBack = !isStationLocked && (info.status === "in_line" || info.status === "done");
+
+      let btnStyle = meta.btnClass;
+      let wrapperStyle = dept === "derm" ? "ring-1 ring-teal-500/25" : "ring-1 ring-indigo-500/25";
+      if (isStationLocked) {
+        btnStyle = "bg-slate-100/80 dark:bg-zinc-900/50 text-slate-400 dark:text-zinc-600 border-slate-200 dark:border-zinc-800/80 cursor-not-allowed opacity-65";
+        wrapperStyle = "";
+      } else if (warnOtherLine) {
+        btnStyle = "bg-amber-50 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-950/50 text-slate-800 dark:text-amber-100 border-amber-300 dark:border-amber-700/70";
+      }
+
+      const subLabel = warnOtherLine
+        ? `<span class="text-[10px] font-bold text-amber-700 dark:text-amber-400">⚠ In ${otherShort} line</span>`
+        : `<span class="font-ar text-[11px] font-semibold opacity-80">${meta.ar}</span>`;
+
+      return `
+        <div class="flex-1 min-w-0 flex items-stretch gap-1 ${wrapperStyle} rounded-xl">
+          <button
+            type="button"
+            data-action="advance"
+            data-id="${escapeHtml(student.id)}"
+            data-dept="${dept}"
+            ${isDisabled ? "disabled" : ""}
+            class="flex-1 min-h-[48px] px-2.5 py-1.5 rounded-xl border text-left flex flex-col justify-center transition ${isDisabled ? "" : "active:scale-[0.98]"} ${btnStyle}"
+          >
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-bold uppercase tracking-wider opacity-75">${deptLabel}${isStationLocked ? " · Locked" : ""}</span>
+              <span class="w-2 h-2 rounded-full ${isStationLocked ? "bg-slate-300 dark:bg-zinc-700" : meta.dotClass}"></span>
+            </div>
+            <div class="text-xs sm:text-sm font-bold leading-tight mt-0.5 flex items-center justify-between gap-1">
+              <span>${meta.label}</span>
+              ${subLabel}
+            </div>
+          </button>
+          ${canStepBack ? `
+            <button
+              type="button"
+              data-action="step_back"
+              data-id="${escapeHtml(student.id)}"
+              data-dept="${dept}"
+              title="Step back ${deptLabel} status"
+              aria-label="Step back ${deptLabel} status for ${escapeHtml(student.id)}"
+              class="w-9 shrink-0 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-amber-50 dark:hover:bg-amber-950/50 hover:border-amber-300 dark:hover:border-amber-700 text-slate-600 dark:text-zinc-400 hover:text-amber-800 dark:hover:text-amber-300 flex items-center justify-center transition"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+              </svg>
+            </button>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function renderCommitteeBadgeBtn(student, dept) {
+      const cm = getStudentCommittee(student, dept);
+      const station = state.identity?.station || "both";
+      const canEdit = station === "both" || station === dept;
+      const deptShort = dept === "derm" ? "Derm" : "Andro";
+      const colorCls = dept === "derm"
+        ? (cm !== null
+          ? "bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-700 hover:bg-teal-100 dark:hover:bg-teal-900/60"
+          : "bg-slate-50 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 border-dashed border-slate-300 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800")
+        : (cm !== null
+          ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/60"
+          : "bg-slate-50 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 border-dashed border-slate-300 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800");
+
+      if (!canEdit) {
+        if (cm === null) return "";
+        return `<span class="font-ar text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-900 text-slate-500 dark:text-zinc-500 border border-slate-200 dark:border-zinc-800">${deptShort} لجنة ${cm}</span>`;
+      }
+
+      const label = cm !== null ? `${deptShort} لجنة ${cm}` : `+ ${deptShort} لجنة`;
+      return `<button type="button" data-action="pick_committee" data-id="${escapeHtml(student.id)}" data-dept="${dept}" class="font-ar text-[10px] font-bold px-2 py-0.5 rounded-md border transition ${colorCls}">${label}</button>`;
+    }
+
+    function renderStudentCard(s) {
+      const dStatus = s.derm?.status || "pending";
+      const aStatus = s.andro?.status || "pending";
+      const bothDone = dStatus === "done" && aStatus === "done";
+
+      const badges = [];
+      if (s.note) {
+        badges.push(`<span class="font-ar text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-zinc-800">${escapeHtml(s.note)}</span>`);
+      }
+      if (dStatus === "in_line") {
+        badges.push(`<span class="whitespace-nowrap shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700">In Line · Derm</span>`);
+      }
+      if (aStatus === "in_line") {
+        badges.push(`<span class="whitespace-nowrap shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700">In Line · Andro</span>`);
+      }
+      if (bothDone) {
+        badges.push(`<span class="whitespace-nowrap shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-600 text-white">Done</span>`);
+      }
+
+      const cmBtns = [
+        renderCommitteeBadgeBtn(s, "derm"),
+        renderCommitteeBadgeBtn(s, "andro")
+      ].filter(Boolean).join("");
+
+      const metaParts = [];
+      if (s.derm?.updatedBy) metaParts.push(`Derm: ${escapeHtml(s.derm.updatedBy)} · ${formatTime(s.derm.updatedAt)}`);
+      if (s.andro?.updatedBy) metaParts.push(`Andro: ${escapeHtml(s.andro.updatedBy)} · ${formatTime(s.andro.updatedAt)}`);
+
+      return `
+        <article class="rounded-2xl border ${bothDone ? "border-emerald-300 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/20" : "border-slate-200 dark:border-zinc-800/90 bg-white dark:bg-zinc-950"} p-3 shadow-xs">
+          <div class="flex items-start justify-between gap-2 mb-1.5">
+            <span class="shrink-0 font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-900 dark:bg-zinc-800 text-white dark:text-zinc-100">${escapeHtml(s.id)}</span>
+            <h2 dir="rtl" class="font-ar text-sm sm:text-base font-bold text-slate-900 dark:text-zinc-100 text-right leading-snug">${escapeHtml(s.name)}</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 mb-2 min-h-[24px]">
+            ${cmBtns}
+            ${badges.join("")}
+          </div>
+
+          <div class="flex items-stretch gap-2">
+            ${renderDeptControl(s, "derm", "Dermatology")}
+            ${renderDeptControl(s, "andro", "Andrology")}
+          </div>
+
+          ${metaParts.length > 0 ? `
+            <div class="mt-2 pt-1.5 border-t border-slate-100 dark:border-zinc-900 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px] text-slate-500 dark:text-zinc-500">
+              ${metaParts.map((m) => `<span>${m}</span>`).join("")}
+            </div>
+          ` : ""}
+        </article>
+      `;
+    }
+
+    function renderStudents() {
+      const filtered = state.students.filter((s) => {
+        if (!matchesFilter(s, state.activeFilter)) return false;
+        return matchesPermissiveQuery([s.name, s.id, s.note], state.searchQuery);
+      });
+
+      if (filtered.length === 0) {
+        el.emptyState.classList.remove("hidden");
+        const pTitle = el.emptyState.querySelector("p:first-child");
+        const pSub = el.emptyState.querySelector("p:last-child");
+        if (state.mode === "firebase" && state.students.length === 0) {
+          if (pTitle) pTitle.textContent = "Database Connected — Ready to Seed";
+          if (pSub) pSub.textContent = "Open Admin (PIN: " + APP_CONFIG.ADMIN_PIN + ") → Roster and tap 'Load Default 45 Students' (or upload a CSV) to start the exam.";
+        } else {
+          if (pTitle) pTitle.textContent = "No matching students";
+          if (pSub) pSub.textContent = "Try clearing your search or switching the filter below to \"All\".";
+        }
+        el.studentList.innerHTML = "";
+        return;
+      }
+
+      el.emptyState.classList.add("hidden");
+
+      if (state.viewMode === "list") {
+        el.studentList.innerHTML = filtered.map((s) => renderStudentCard(s)).join("");
+        return;
+      }
+
+      const dept = getActiveCommitteeDept();
+      const deptLabel = dept === "derm" ? "Dermatology" : "Andrology";
+      const accentBorder = dept === "derm" ? "border-teal-400/70 dark:border-teal-700/80" : "border-indigo-400/70 dark:border-indigo-700/80";
+      const accentHeader = dept === "derm" ? "bg-teal-50 dark:bg-teal-950/50 text-teal-950 dark:text-teal-100" : "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-950 dark:text-indigo-100";
+
+      const groupsMap = new Map();
+      const unassigned = [];
+
+      for (const s of filtered) {
+        const cm = getStudentCommittee(s, dept);
+        if (cm === null) unassigned.push(s);
+        else {
+          if (!groupsMap.has(cm)) groupsMap.set(cm, []);
+          groupsMap.get(cm).push(s);
+        }
+      }
+
+      const sortedKeys = Array.from(groupsMap.keys()).sort((a, b) => a - b);
+      const htmlParts = [];
+
+      for (const cmNum of sortedKeys) {
+        const members = groupsMap.get(cmNum);
+        const total = members.length;
+        const doneCount = members.filter((m) => (m[dept]?.status || "pending") === "done").length;
+        const remainingCount = total - doneCount;
+        const collapseKey = `${dept}_${cmNum}`;
+        const isCollapsed = Boolean(state.collapsedCommittees[collapseKey]);
+
+        htmlParts.push(`
+          <section class="rounded-2xl border-2 ${accentBorder} bg-slate-50/80 dark:bg-zinc-950/80 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 ${accentHeader} border-b border-slate-200/80 dark:border-zinc-800 flex items-center justify-between gap-2">
+              <button type="button" data-action="toggle_cm_collapse" data-key="${collapseKey}" class="flex-1 flex items-center gap-2 text-left min-w-0 flex-wrap">
+                <span class="text-xs font-bold">${isCollapsed ? "▸" : "▾"}</span>
+                <span class="text-sm font-bold">Committee ${cmNum} <span class="font-ar">· لجنة ${cmNum}</span></span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${remainingCount > 0 ? "bg-amber-200 dark:bg-amber-500/25 text-amber-950 dark:text-amber-300" : "bg-emerald-600 text-white"}">
+                  ${remainingCount > 0 ? `${remainingCount} remaining` : "All Done"}
+                </span>
+                <span class="text-[11px] font-medium opacity-75">(${doneCount}/${total})</span>
+              </button>
+              <button type="button" data-action="add_to_cm" data-cm="${cmNum}" class="shrink-0 px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-[11px] font-bold text-slate-800 dark:text-zinc-100 transition">+ Add</button>
+            </div>
+            ${isCollapsed ? "" : `<div class="p-2.5 space-y-2.5">${members.map((m) => renderStudentCard(m)).join("")}</div>`}
+          </section>
+        `);
+      }
+
+      if (unassigned.length > 0) {
+        const total = unassigned.length;
+        const doneCount = unassigned.filter((m) => (m[dept]?.status || "pending") === "done").length;
+        const remainingCount = total - doneCount;
+        const collapseKey = `${dept}_unassigned`;
+        const isCollapsed = Boolean(state.collapsedCommittees[collapseKey]);
+
+        htmlParts.push(`
+          <section class="rounded-2xl border border-dashed border-slate-300 dark:border-zinc-800 bg-slate-100/70 dark:bg-zinc-950/60 overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-slate-200/70 dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+              <button type="button" data-action="toggle_cm_collapse" data-key="${collapseKey}" class="flex-1 flex items-center gap-2 text-left min-w-0 flex-wrap">
+                <span class="text-xs font-bold">${isCollapsed ? "▸" : "▾"}</span>
+                <span class="text-sm font-bold">Unassigned (${deptLabel})</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white dark:bg-zinc-800 text-slate-700 dark:text-zinc-300">${remainingCount} remaining</span>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-zinc-400">(${doneCount}/${total})</span>
+              </button>
+            </div>
+            ${isCollapsed ? "" : `<div class="p-2.5 space-y-2.5">${unassigned.map((m) => renderStudentCard(m)).join("")}</div>`}
+          </section>
+        `);
+      }
+
+      el.studentList.innerHTML = htmlParts.join("");
+    }
+
+    function renderLogListInto(containerEl, queryStr, correctionsOnly) {
+      const filtered = state.logs.filter((l) => {
+        if (correctionsOnly && l.actionType !== "step_back" && l.actionType !== "undo") return false;
+        return matchesPermissiveQuery([l.studentName, l.studentId, l.organizerName, l.department], queryStr);
+      });
+
+      if (filtered.length === 0) {
+        containerEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 dark:text-zinc-500">No log entries recorded yet.</div>`;
+        return;
+      }
+
+      const actionBadge = {
+        advance: "bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300",
+        step_back: "bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300",
+        undo: "bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300",
+        committee_assign: "bg-teal-100 dark:bg-teal-950/70 text-teal-900 dark:text-teal-300",
+        subgroup_assign: "bg-teal-100 dark:bg-teal-950/70 text-teal-900 dark:text-teal-300",
+        admin_csv_replace: "bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300",
+        admin_reset: "bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300"
+      };
+
+      containerEl.innerHTML = filtered.slice(0, 250).map((l) => `
+        <div class="p-3 text-xs flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-bold text-slate-900 dark:text-zinc-100">${escapeHtml(l.organizerName)}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${actionBadge[l.actionType] || "bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300"}">${escapeHtml(l.actionType)}</span>
+              <span class="uppercase text-[10px] font-semibold text-slate-500 dark:text-zinc-400">${escapeHtml(l.department)}</span>
+            </div>
+            <span class="text-[11px] text-slate-400 dark:text-zinc-500 font-mono shrink-0">${formatTime(l.timestamp)}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[11px] text-slate-600 dark:text-zinc-400">${escapeHtml(l.studentId)} · <span class="font-ar font-semibold text-slate-800 dark:text-zinc-200">${escapeHtml(l.studentName)}</span></span>
+            <span class="font-mono text-[11px] text-slate-700 dark:text-zinc-300 shrink-0">${escapeHtml(l.fromStatus)} → <strong>${escapeHtml(l.toStatus)}</strong></span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderAuditLogs() {
+      renderLogListInto(el.logListContainer, el.logSearchInput.value, el.logCorrectionsOnly.checked);
+    }
+
+    function renderPublicAuditLogs() {
+      renderLogListInto(el.publicLogListContainer, el.publicLogSearchInput.value, el.publicLogCorrectionsOnly.checked);
+    }
+
+    function updateNavigationUI() {
+      const isCm = state.viewMode === "committees";
+      el.navListBtn.className = isCm
+        ? "px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 transition"
+        : "px-2.5 py-1 rounded-md text-[11px] font-bold bg-teal-600 text-white transition";
+      el.navCommitteesBtn.className = isCm
+        ? "font-ar px-2.5 py-1 rounded-md text-[11px] font-bold bg-teal-600 text-white transition"
+        : "font-ar px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 transition";
+
+      el.committeeToolbar.classList.toggle("hidden", !isCm);
+      if (isCm) {
+        const isAdminStation = (state.identity?.station || "both") === "both";
+        el.adminCommitteeDeptSwitch.classList.toggle("hidden", !isAdminStation);
+        el.committeeDeptLabel.classList.toggle("hidden", isAdminStation);
+        const activeDept = getActiveCommitteeDept();
+        if (!isAdminStation) {
+          el.committeeDeptLabel.textContent = activeDept === "derm" ? "Dermatology Committees (لجان)" : "Andrology Committees (لجان)";
+        } else {
+          el.cmDeptDermBtn.className = activeDept === "derm"
+            ? "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-teal-600 text-white transition"
+            : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-zinc-400 transition";
+          el.cmDeptAndroBtn.className = activeDept === "andro"
+            ? "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 text-white transition"
+            : "px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-zinc-400 transition";
+        }
+      }
+    }
+
+    function renderAll() {
+      el.sessionTitleEl.textContent = state.sessionTitle;
+      const counts = computeFilters();
+      el.progressSummary.textContent = `${counts.completed}/${counts.all} done`;
+      el.logCountBadge.textContent = String(state.logs.length);
+      el.headerLogCount.textContent = String(state.logs.length);
+      updateIdentityBadge();
+      updateNavigationUI();
+      renderFloatingFilterUI(counts);
+      updateFloatingSearchUI();
+      renderStudents();
+      if (!el.adminDrawer.classList.contains("hidden") && state.activeAdminTab === "logs") renderAuditLogs();
+      if (!el.publicLogModal.classList.contains("hidden")) renderPublicAuditLogs();
+    }
+
+    /* =========================================================================
+       UNDO TOAST & CONFIRMATION MODAL
+       ========================================================================= */
+    function showUndoToast(student, dept, fromStatus, toStatus) {
+      if (state.undoTimer) clearTimeout(state.undoTimer);
+      state.lastUndoPayload = { studentId: student.id, dept, restoreStatus: fromStatus };
+      const deptName = dept === "derm" ? "Derm" : "Andro";
+      const toLabel = STATUS_META[toStatus]?.label || toStatus;
+      el.undoMessage.textContent = `${student.id} (${deptName}) → ${toLabel}`;
+      el.undoToast.classList.remove("hidden");
+      state.undoTimer = setTimeout(() => {
+        el.undoToast.classList.add("hidden");
+        state.lastUndoPayload = null;
+      }, 5000);
+    }
+
+    function openConfirmModal(title, body, okLabel, onConfirm) {
+      el.confirmTitle.textContent = title;
+      el.confirmBody.textContent = body;
+      el.confirmOkBtn.textContent = okLabel;
+      state.pendingConfirmAction = onConfirm;
+      el.confirmModal.classList.remove("hidden");
+    }
+
+    /* =========================================================================
+       CSV PARSING & EXPORTS
+       ========================================================================= */
+    function parseCsvLine(line) {
+      const result = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else { inQuotes = !inQuotes; }
+        } else if (ch === "," && !inQuotes) {
+          result.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+
+    function parseCohortCsv(text) {
+      const clean = text.replace(/^\uFEFF/, "").trim();
+      const lines = clean.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) {
+        return { rows: [], warnings: ["CSV must contain a header row (id,name,note) and at least one student row."] };
+      }
+      const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
+      const idIdx = headers.findIndex((h) => h === "id" || h === "student_id" || h === "id number");
+      const nameIdx = headers.findIndex((h) => h === "name" || h === "student_name" || h === "student name");
+      const noteIdx = headers.findIndex((h) => h === "note" || h === "notes");
+      if (idIdx === -1 || nameIdx === -1) {
+        return { rows: [], warnings: ["Missing required columns. Header row must include 'id' and 'name' (optional 'note')."] };
+      }
+
+      const rows = [];
+      const seenIds = new Set();
+      const warnings = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i]);
+        const id = (cols[idIdx] || "").trim();
+        const name = (cols[nameIdx] || "").trim();
+        const note = noteIdx !== -1 ? (cols[noteIdx] || "").trim() : "";
+        if (!id || !name) { warnings.push(`Row ${i + 1} skipped: missing ID or Name.`); continue; }
+        if (seenIds.has(id)) { warnings.push(`Row ${i + 1} skipped: duplicate ID (${id}).`); continue; }
+        seenIds.add(id);
+        rows.push({ id, name, note });
+      }
+      return { rows, warnings };
+    }
+
+    function csvEscape(val) {
+      const s = String(val ?? "");
+      if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    }
+
+    function downloadCsv(filename, headers, rows) {
+      const content = "\uFEFF" + [
+        headers.map(csvEscape).join(","),
+        ...rows.map((r) => r.map(csvEscape).join(","))
+      ].join("\r\n");
+      const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function getOverallStatus(s) {
+      const d = s.derm?.status || "pending";
+      const a = s.andro?.status || "pending";
+      if (d === "done" && a === "done") return "Completed Both";
+      if (d === "pending" && a === "pending") return "Missing Both";
+      if (d === "in_line" && a === "in_line") return "In Line Both";
+      if (d === "in_line") return "In Line Derm";
+      if (a === "in_line") return "In Line Andro";
+      if (d !== "done" && a === "done") return "Missing Derm";
+      if (a !== "done" && d === "done") return "Missing Andro";
+      return "In Progress";
+    }
+
+    /* =========================================================================
+       EVENT LISTENERS
+       ========================================================================= */
+    el.themeToggleBtn.addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      safeSet(localStorage, STORAGE_KEYS.theme, state.theme);
+      applyTheme(state.theme);
+    });
+
+    // Floating Filter Dropdown
+    el.filterDropdownBtn.addEventListener("click", () => {
+      setFilterMenuOpen(!state.filterMenuOpen);
+    });
+    el.filterMenuBackdrop.addEventListener("click", () => setFilterMenuOpen(false));
+    el.filterMenuList.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-filter]");
+      if (!btn) return;
+      state.activeFilter = btn.dataset.filter;
+      setFilterMenuOpen(false);
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // Floating Search Bar
+    el.floatingSearchBtn.addEventListener("click", () => {
+      setSearchBarOpen(!state.searchBarOpen);
+    });
+    el.closeSearchBarBtn.addEventListener("click", () => setSearchBarOpen(false));
+    el.searchInput.addEventListener("input", () => {
+      state.searchQuery = el.searchInput.value;
+      updateFloatingSearchUI();
+      renderStudents();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      el.stickyHeader.classList.remove("header-hidden");
+    });
+    el.searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        el.searchInput.blur();
+      } else if (e.key === "Escape") {
+        setSearchBarOpen(false);
+      }
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", () => {
+        if (state.searchBarOpen) {
+          keepSearchResultsVisible();
+        }
+      });
+    }
+    el.clearSearchBtn.addEventListener("click", () => {
+      state.searchQuery = "";
+      el.searchInput.value = "";
+      updateFloatingSearchUI();
+      renderStudents();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      el.searchInput.focus({ preventScroll: true });
+    });
+    el.activeSearchChip.addEventListener("click", () => {
+      state.searchQuery = "";
+      el.searchInput.value = "";
+      updateFloatingSearchUI();
+      renderStudents();
+    });
+
+    // Top bar view toggles
+    el.navListBtn.addEventListener("click", () => {
+      state.viewMode = "list";
+      renderAll();
+    });
+    el.navCommitteesBtn.addEventListener("click", () => {
+      state.viewMode = "committees";
+      renderAll();
+    });
+    el.cmDeptDermBtn.addEventListener("click", () => {
+      state.committeeDept = "derm";
+      renderAll();
+    });
+    el.cmDeptAndroBtn.addEventListener("click", () => {
+      state.committeeDept = "andro";
+      renderAll();
+    });
+
+    // Horizontal swipe navigation (Organizers: List <-> Committees; Admin: List <-> Derm لجان <-> Andro لجان)
+    let swipePillTimer = null;
+    function showSwipePill(label) {
+      if (!el.swipeViewPill || !el.swipeViewPillText) return;
+      el.swipeViewPillText.textContent = label;
+      el.swipeViewPill.classList.remove("hidden");
+      clearTimeout(swipePillTimer);
+      swipePillTimer = setTimeout(() => {
+        el.swipeViewPill.classList.add("hidden");
+      }, 950);
+    }
+
+    function animateSwipeContent(direction) {
+      const target = el.studentList;
+      if (!target) return;
+      target.classList.remove("animate-swipe-right", "animate-swipe-left");
+      void target.offsetWidth;
+      target.classList.add(direction === "next" ? "animate-swipe-right" : "animate-swipe-left");
+    }
+
+    function hasOpenOverlay() {
+      if (state.filterMenuOpen || state.searchBarOpen) return true;
+      return Boolean(document.querySelector(".fixed.inset-0:not(.hidden)"));
+    }
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchStartTime = 0;
+    let swipeEligible = false;
+
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1 || hasOpenOverlay()) {
+        swipeEligible = false;
+        return;
+      }
+      const t = e.touches[0];
+      // Respect Android edge-back gesture zones (30px from left/right edges)
+      if (t.clientX < 30 || t.clientX > window.innerWidth - 30) {
+        swipeEligible = false;
+        return;
+      }
+      // Ignore touches starting in form inputs or horizontally scrollable containers
+      const target = e.target;
+      if (target && target.closest("input, textarea, select, .overflow-x-auto")) {
+        swipeEligible = false;
+        return;
+      }
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      touchStartTime = Date.now();
+      swipeEligible = true;
+    }, { passive: true });
+
+    document.addEventListener("touchend", (e) => {
+      if (!swipeEligible || !e.changedTouches || e.changedTouches.length !== 1) return;
+      swipeEligible = false;
+      if (hasOpenOverlay()) return;
+
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+      const elapsed = Date.now() - touchStartTime;
+
+      // Require clear intentional horizontal swipe (>= 60px, mostly horizontal, < 700ms)
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || elapsed > 700) return;
+
+      const station = state.identity?.station || "derm";
+      const panes = station === "both"
+        ? ["list", "derm", "andro"]
+        : ["list", station === "andro" ? "andro" : "derm"];
+
+      const currentPane = state.viewMode === "list" ? "list" : getActiveCommitteeDept();
+      const currentIndex = panes.indexOf(currentPane);
+      if (currentIndex === -1) return;
+
+      // Swipe left (dx < 0) advances to next pane; swipe right (dx > 0) returns to previous pane
+      const step = dx < 0 ? 1 : -1;
+      const nextIndex = currentIndex + step;
+      if (nextIndex < 0 || nextIndex >= panes.length) return;
+
+      const nextPane = panes[nextIndex];
+      if (nextPane === "list") {
+        state.viewMode = "list";
+      } else {
+        state.viewMode = "committees";
+        state.committeeDept = nextPane;
+      }
+
+      renderAll();
+      animateSwipeContent(step > 0 ? "next" : "prev");
+      const label = nextPane === "list"
+        ? "List"
+        : (nextPane === "derm" ? "Derm لجان" : "Andro لجان");
+      showSwipePill(label);
+      window.scrollTo({ top: 0, behavior: "instant" });
+      el.stickyHeader.classList.remove("header-hidden");
+    }, { passive: true });
+
+    // Student list delegated actions
+    el.studentList.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+
+      const { action, id, dept, key, cm } = btn.dataset;
+
+      if (action === "toggle_cm_collapse") {
+        state.collapsedCommittees[key] = !state.collapsedCommittees[key];
+        renderStudents();
+        return;
+      }
+
+      if (!state.identity) {
+        el.identityModal.classList.remove("hidden");
+        return;
+      }
+
+      if (action === "add_to_cm") {
+        openBatchCommitteeModal(Number(cm) || 1);
+        return;
+      }
+
+      const station = state.identity?.station || "both";
+      if (station !== "both" && station !== dept) return;
+
+      if (action === "pick_committee") {
+        openCommitteePicker(id, dept);
+        return;
+      }
+
+      const student = state.students.find((s) => s.id === id);
+      if (!student) return;
+      const currentStatus = student[dept]?.status || "pending";
+      const otherDept = dept === "derm" ? "andro" : "derm";
+      const meta = STATUS_META[currentStatus];
+
+      if (action === "advance" && meta?.next) {
+        if (meta.next === "in_line" && (student[otherDept]?.status || "pending") === "in_line") {
+          const deptLabel = dept === "derm" ? "Dermatology" : "Andrology";
+          const otherLabel = otherDept === "derm" ? "Dermatology" : "Andrology";
+          openConfirmModal(
+            `Still In Line (${otherLabel})`,
+            `${student.name} (${student.id}) is still marked In Line in ${otherLabel} — the other organizer may have forgotten to mark them Done. Move them to In Line for ${deptLabel} anyway?`,
+            "Proceed Anyway",
+            () => commitStatusChange(id, dept, "in_line", "advance")
+          );
+          return;
+        }
+        commitStatusChange(id, dept, meta.next, "advance");
+      } else if (action === "step_back" && meta?.prev) {
+        if (currentStatus === "done") {
+          const deptLabel = dept === "derm" ? "Dermatology" : "Andrology";
+          openConfirmModal(
+            `Revert ${deptLabel} Status?`,
+            `Move ${student.name} (${student.id}) back from Done to In Line? This correction will be recorded in the audit log.`,
+            "Revert to In Line",
+            () => commitStatusChange(id, dept, "in_line", "step_back")
+          );
+        } else {
+          commitStatusChange(id, dept, meta.prev, "step_back");
+        }
+      }
+    });
+
+    el.undoActionBtn.addEventListener("click", () => {
+      if (!state.lastUndoPayload) return;
+      const { studentId, dept, restoreStatus } = state.lastUndoPayload;
+      el.undoToast.classList.add("hidden");
+      if (state.undoTimer) clearTimeout(state.undoTimer);
+      state.lastUndoPayload = null;
+      commitStatusChange(studentId, dept, restoreStatus, "undo");
+    });
+
+    el.confirmCancelBtn.addEventListener("click", () => {
+      el.confirmModal.classList.add("hidden");
+      state.pendingConfirmAction = null;
+    });
+
+    el.confirmOkBtn.addEventListener("click", () => {
+      const fn = state.pendingConfirmAction;
+      el.confirmModal.classList.add("hidden");
+      state.pendingConfirmAction = null;
+      if (fn) fn();
+    });
+
+    // Identity Modal
+    function syncIdentityPinVisibility() {
+      const selected = document.querySelector('input[name="station"]:checked')?.value;
+      const needsPin = selected === "both" && !state.adminUnlocked;
+      el.identityPinWrap.classList.toggle("hidden", !needsPin);
+      el.identityPinError.classList.add("hidden");
+    }
+
+    document.querySelectorAll('input[name="station"]').forEach((r) => {
+      r.addEventListener("change", syncIdentityPinVisibility);
+    });
+
+    el.identityBtn.addEventListener("click", () => {
+      if (state.identity) {
+        el.organizerNameInput.value = state.identity.name || "";
+        const radio = document.querySelector(`input[name="station"][value="${state.identity.station}"]`);
+        if (radio) radio.checked = true;
+      }
+      el.identityPinInput.value = "";
+      syncIdentityPinVisibility();
+      el.identityModal.classList.remove("hidden");
+    });
+
+    el.closeIdentityBtn.addEventListener("click", () => el.identityModal.classList.add("hidden"));
+
+    el.identityForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = el.organizerNameInput.value.trim();
+      const station = document.querySelector('input[name="station"]:checked')?.value || "derm";
+      if (!name) return;
+
+      if (station === "both" && !state.adminUnlocked) {
+        if (el.identityPinInput.value.trim() !== APP_CONFIG.ADMIN_PIN) {
+          el.identityPinError.classList.remove("hidden");
+          el.identityPinInput.select();
+          return;
+        }
+        state.adminUnlocked = true;
+        safeSet(sessionStorage, STORAGE_KEYS.adminUnlocked, true);
+      }
+
+      state.identity = { name, station };
+      safeSet(localStorage, STORAGE_KEYS.identity, state.identity);
+      el.identityModal.classList.add("hidden");
+      renderAll();
+    });
+
+    // Admin PIN & Drawer
+    function openAdminDrawer() {
+      el.newSessionTitleInput.value = state.sessionTitle;
+      el.adminDrawer.classList.remove("hidden");
+      if (state.activeAdminTab === "logs") renderAuditLogs();
+    }
+
+    el.openAdminBtn.addEventListener("click", () => {
+      if (state.adminUnlocked) {
+        openAdminDrawer();
+      } else {
+        el.adminPinInput.value = "";
+        el.adminPinError.classList.add("hidden");
+        el.adminPinModal.classList.remove("hidden");
+        setTimeout(() => el.adminPinInput.focus(), 50);
+      }
+    });
+
+    el.closePinModalBtn.addEventListener("click", () => el.adminPinModal.classList.add("hidden"));
+
+    el.adminPinForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (el.adminPinInput.value.trim() === APP_CONFIG.ADMIN_PIN) {
+        state.adminUnlocked = true;
+        safeSet(sessionStorage, STORAGE_KEYS.adminUnlocked, true);
+        el.adminPinModal.classList.add("hidden");
+        openAdminDrawer();
+      } else {
+        el.adminPinError.classList.remove("hidden");
+        el.adminPinInput.select();
+      }
+    });
+
+    el.closeAdminBtn.addEventListener("click", () => el.adminDrawer.classList.add("hidden"));
+
+    document.querySelectorAll(".admin-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.adminTab;
+        state.activeAdminTab = target;
+        document.querySelectorAll(".admin-tab").forEach((b) => {
+          const active = b.dataset.adminTab === target;
+          b.className = active
+            ? "admin-tab px-3 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-teal-500 text-slate-900 dark:text-white bg-white dark:bg-zinc-950 whitespace-nowrap"
+            : "admin-tab px-3 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-500 dark:text-zinc-400 whitespace-nowrap";
+        });
+        ["exports", "logs", "csv", "setup"].forEach((k) => {
+          document.getElementById(`adminTab-${k}`).classList.toggle("hidden", k !== target);
+        });
+        if (target === "logs") renderAuditLogs();
+      });
+    });
+
+    // Exports & Reset
+    el.exportResultsBtn.addEventListener("click", () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const headers = ["ID", "Name", "Note", "Derm Committee", "Derm Status", "Derm By", "Derm Time", "Andro Committee", "Andro Status", "Andro By", "Andro Time", "Overall Status"];
+      const rows = state.students.map((s) => [
+        s.id,
+        s.name,
+        s.note || "",
+        getStudentCommittee(s, "derm") ?? "",
+        s.derm?.status || "pending",
+        s.derm?.updatedBy || "",
+        formatDateTime(s.derm?.updatedAt),
+        getStudentCommittee(s, "andro") ?? "",
+        s.andro?.status || "pending",
+        s.andro?.updatedBy || "",
+        formatDateTime(s.andro?.updatedAt),
+        getOverallStatus(s)
+      ]);
+      downloadCsv(`oral_exam_results_${today}.csv`, headers, rows);
+    });
+
+    el.exportLogsBtn.addEventListener("click", () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const headers = ["Timestamp", "Organizer", "Station", "Student ID", "Student Name", "Department", "From Status", "To Status", "Action Type"];
+      const rows = state.logs.map((l) => [
+        formatDateTime(l.timestamp),
+        l.organizerName || "",
+        l.organizerStation || "",
+        l.studentId || "",
+        l.studentName || "",
+        l.department || "",
+        l.fromStatus || "",
+        l.toStatus || "",
+        l.actionType || ""
+      ]);
+      downloadCsv(`oral_exam_audit_log_${today}.csv`, headers, rows);
+    });
+
+    el.resetConfirmInput.addEventListener("input", () => {
+      el.resetAllBtn.disabled = el.resetConfirmInput.value.trim() !== "RESET";
+    });
+
+    el.resetAllBtn.addEventListener("click", async () => {
+      if (el.resetConfirmInput.value.trim() !== "RESET") return;
+      await resetAllStatuses();
+      el.resetConfirmInput.value = "";
+      el.resetAllBtn.disabled = true;
+      el.adminDrawer.classList.add("hidden");
+    });
+
+    el.logSearchInput.addEventListener("input", renderAuditLogs);
+    el.logCorrectionsOnly.addEventListener("change", renderAuditLogs);
+
+    // CSV Template & Upload
+    el.downloadTemplateBtn.addEventListener("click", () => {
+      downloadCsv("oral_exam_students_template.csv", ["id", "name", "note"], [
+        ["20170390", "عبد الله هشام الدين محمد", ""],
+        ["20170933", "بنين حميد شناوه حاجم", "حضور ١&٢"]
+      ]);
+    });
+
+    el.csvFileInput.addEventListener("change", async () => {
+      const file = el.csvFileInput.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const { rows, warnings } = parseCohortCsv(text);
+
+      el.csvPreviewBox.classList.remove("hidden");
+      if (rows.length === 0) {
+        state.pendingCsvRows = null;
+        el.csvPreviewBox.className = "rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs space-y-2";
+        el.csvPreviewSummary.textContent = "Could not load CSV.";
+        el.csvPreviewWarnings.innerHTML = warnings.map((w) => `<div>• ${escapeHtml(w)}</div>`).join("");
+        el.csvPreviewSample.innerHTML = "";
+        el.confirmCsvReplaceBtn.classList.add("hidden");
+        return;
+      }
+
+      state.pendingCsvRows = rows;
+      el.csvPreviewBox.className = "rounded-xl border border-teal-500/40 bg-teal-500/10 p-3.5 text-xs space-y-2";
+      el.csvPreviewSummary.textContent = `Parsed ${rows.length} valid students ready to load. Export current results first.`;
+      el.csvPreviewWarnings.innerHTML = warnings.slice(0, 5).map((w) => `<div>• ${escapeHtml(w)}</div>`).join("");
+      el.csvPreviewSample.innerHTML = rows.slice(0, 6).map((r) => `
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span class="font-mono font-bold text-slate-700 dark:text-zinc-300">${escapeHtml(r.id)}</span>
+          <span dir="rtl" class="font-ar text-slate-900 dark:text-zinc-100 truncate">${escapeHtml(r.name)} ${r.note ? `(${escapeHtml(r.note)})` : ""}</span>
+        </div>
+      `).join("") + (rows.length > 6 ? `<div class="text-[10px] text-slate-400 text-center pt-1">+ ${rows.length - 6} more students</div>` : "");
+      el.confirmCsvReplaceBtn.classList.remove("hidden");
+    });
+
+    el.confirmCsvReplaceBtn.addEventListener("click", async () => {
+      if (!state.pendingCsvRows || state.pendingCsvRows.length === 0) return;
+      await replaceCohort(state.pendingCsvRows, el.newSessionTitleInput.value, el.clearLogsOnReplace.checked);
+      state.pendingCsvRows = null;
+      el.csvFileInput.value = "";
+      el.csvPreviewBox.classList.add("hidden");
+      el.adminDrawer.classList.add("hidden");
+    });
+
+    el.seedDefaultBtn.addEventListener("click", async () => {
+      await replaceCohort(DEFAULT_STUDENTS, APP_CONFIG.DEFAULT_SESSION_TITLE, false);
+      el.adminDrawer.classList.add("hidden");
+    });
+
+    // Public Audit Log Modal
+    el.openPublicLogBtn.addEventListener("click", () => {
+      renderPublicAuditLogs();
+      el.publicLogModal.classList.remove("hidden");
+    });
+    el.closePublicLogBtn.addEventListener("click", () => el.publicLogModal.classList.add("hidden"));
+    el.publicLogSearchInput.addEventListener("input", renderPublicAuditLogs);
+    el.publicLogCorrectionsOnly.addEventListener("change", renderPublicAuditLogs);
+
+    // Single-student Committee (لجنة) Picker Modal
+    function getExistingCommitteeNumbers(dept) {
+      const nums = new Set([1, 2, 3, 4]);
+      for (const s of state.students) {
+        const cm = getStudentCommittee(s, dept);
+        if (cm !== null && cm >= 1) nums.add(cm);
+      }
+      return Array.from(nums).sort((a, b) => a - b);
+    }
+
+    function openCommitteePicker(studentId, dept) {
+      const student = state.students.find((s) => s.id === studentId);
+      if (!student) return;
+      state.cmPickerTarget = { studentId, dept };
+      const deptLabel = dept === "derm" ? "Dermatology" : "Andrology";
+      const curCm = getStudentCommittee(student, dept);
+      el.cmPickerTitle.textContent = `${deptLabel} Committee (لجنة)`;
+      el.cmPickerSubtitle.textContent = `${student.id} · ${student.name}`;
+      el.cmCustomInput.value = curCm !== null ? String(curCm) : "";
+
+      const nums = getExistingCommitteeNumbers(dept);
+      el.cmQuickButtons.innerHTML = nums.slice(0, 8).map((n) => {
+        const active = curCm === n;
+        const cls = active
+          ? "bg-teal-600 text-white border-teal-500"
+          : "bg-slate-100 dark:bg-zinc-900 hover:bg-slate-200 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 border-slate-200 dark:border-zinc-700";
+        return `<button type="button" data-cm-pick="${n}" class="font-ar py-2.5 rounded-xl border text-xs font-bold transition ${cls}">لجنة ${n}</button>`;
+      }).join("");
+
+      el.cmClearBtn.classList.toggle("hidden", curCm === null);
+      el.committeePickerModal.classList.remove("hidden");
+    }
+
+    el.closeCmPickerBtn.addEventListener("click", () => {
+      el.committeePickerModal.classList.add("hidden");
+      state.cmPickerTarget = null;
+    });
+
+    el.cmQuickButtons.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-cm-pick]");
+      if (!btn || !state.cmPickerTarget) return;
+      const { studentId, dept } = state.cmPickerTarget;
+      el.committeePickerModal.classList.add("hidden");
+      state.cmPickerTarget = null;
+      await commitCommitteeChange(studentId, dept, Number(btn.dataset.cmPick));
+    });
+
+    el.cmCustomForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.cmPickerTarget) return;
+      const val = parseInt(el.cmCustomInput.value, 10);
+      if (!Number.isInteger(val) || val < 1) return;
+      const { studentId, dept } = state.cmPickerTarget;
+      el.committeePickerModal.classList.add("hidden");
+      state.cmPickerTarget = null;
+      await commitCommitteeChange(studentId, dept, val);
+    });
+
+    el.cmClearBtn.addEventListener("click", async () => {
+      if (!state.cmPickerTarget) return;
+      const { studentId, dept } = state.cmPickerTarget;
+      el.committeePickerModal.classList.add("hidden");
+      state.cmPickerTarget = null;
+      await commitCommitteeChange(studentId, dept, null);
+    });
+
+    // Batch Assign Committee Modal (unassigned students only)
+    function renderBatchCommitteeList() {
+      const dept = getActiveCommitteeDept();
+      const q = el.batchCmSearchInput.value;
+      const unassignedMatches = state.students.filter((s) => {
+        if (getStudentCommittee(s, dept) !== null) return false;
+        return matchesPermissiveQuery([s.name, s.id, s.note], q);
+      });
+
+      if (unassignedMatches.length === 0) {
+        el.batchCmStudentList.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 dark:text-zinc-400">No unassigned students left in this department. Tap a student's لجنة badge on their card to move them.</div>`;
+      } else {
+        el.batchCmStudentList.innerHTML = unassignedMatches.map((s) => {
+          const checked = state.batchSelectedIds.has(s.id);
+          return `
+            <label class="flex items-center justify-between gap-2 px-3 py-2.5 text-xs hover:bg-slate-50 dark:hover:bg-zinc-800/60 cursor-pointer">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" data-batch-sid="${escapeHtml(s.id)}" ${checked ? "checked" : ""} class="rounded accent-teal-600 shrink-0" />
+                <span class="font-mono font-bold text-slate-700 dark:text-zinc-300 shrink-0">${escapeHtml(s.id)}</span>
+              </div>
+              <span dir="rtl" class="font-ar font-semibold text-slate-900 dark:text-zinc-100 truncate text-right">${escapeHtml(s.name)}</span>
+            </label>
+          `;
+        }).join("");
+      }
+
+      const count = state.batchSelectedIds.size;
+      el.batchCmSelectedCount.textContent = `${count} selected`;
+      el.confirmBatchCmBtn.disabled = count === 0;
+    }
+
+    function openBatchCommitteeModal(suggestedNum) {
+      if (!state.identity) {
+        el.identityModal.classList.remove("hidden");
+        return;
+      }
+      const dept = getActiveCommitteeDept();
+      const deptLabel = dept === "derm" ? "Dermatology" : "Andrology";
+      const existing = state.students.map((s) => getStudentCommittee(s, dept) || 0);
+      const nextDefault = suggestedNum || (Math.max(0, ...existing) + 1);
+      el.batchCmTitle.textContent = `Add to ${deptLabel} Committee (لجنة)`;
+      el.batchCmNumberInput.value = String(nextDefault);
+      el.batchCmSearchInput.value = "";
+      state.batchSelectedIds = new Set();
+      renderBatchCommitteeList();
+      el.batchCommitteeModal.classList.remove("hidden");
+    }
+
+    el.openNewCommitteeBtn.addEventListener("click", () => openBatchCommitteeModal(null));
+    el.closeBatchCmBtn.addEventListener("click", () => {
+      el.batchCommitteeModal.classList.add("hidden");
+      state.batchSelectedIds = new Set();
+    });
+    el.batchCmSearchInput.addEventListener("input", renderBatchCommitteeList);
+    el.batchCmStudentList.addEventListener("change", (e) => {
+      const cb = e.target.closest("input[data-batch-sid]");
+      if (!cb) return;
+      if (cb.checked) state.batchSelectedIds.add(cb.dataset.batchSid);
+      else state.batchSelectedIds.delete(cb.dataset.batchSid);
+      const count = state.batchSelectedIds.size;
+      el.batchCmSelectedCount.textContent = `${count} selected`;
+      el.confirmBatchCmBtn.disabled = count === 0;
+    });
+    el.confirmBatchCmBtn.addEventListener("click", async () => {
+      const dept = getActiveCommitteeDept();
+      const cmNum = parseInt(el.batchCmNumberInput.value, 10);
+      if (!Number.isInteger(cmNum) || cmNum < 1 || state.batchSelectedIds.size === 0) return;
+      const ids = Array.from(state.batchSelectedIds);
+      el.batchCommitteeModal.classList.add("hidden");
+      state.batchSelectedIds = new Set();
+      await commitBatchCommittee(ids, dept, cmNum);
+    });
+
+    window.addEventListener("online", () => { state.online = true; updateSyncPill(); });
+    window.addEventListener("offline", () => { state.online = false; updateSyncPill(); });
+
+    /* =========================================================================
+       BOOT
+       ========================================================================= */
+    function boot() {
+      applyTheme(state.theme);
+
+      if (APP_CONFIG.ACCESS_TOKEN) {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("k") !== APP_CONFIG.ACCESS_TOKEN) {
+          el.appShell.classList.add("hidden");
+          el.accessDeniedScreen.classList.remove("hidden");
+          return;
+        }
+      }
+
+      if (!state.identity) {
+        el.identityModal.classList.remove("hidden");
+      }
+      initDataLayer();
+    }
+
+    boot();
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
